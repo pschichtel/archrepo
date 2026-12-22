@@ -1,0 +1,5 @@
+cache: [ccache]
+# The recipe ignores test failures, so running them only costs time.
+check: false
+free_disk: true
+timeout_minutes: 330

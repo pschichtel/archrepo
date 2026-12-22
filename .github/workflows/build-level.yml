@@ -1,0 +1,75 @@
+name: Build level
+
+on:
+  workflow_call:
+    inputs:
+      packages:
+        description: JSON list of the packages to build
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    name: ${{ matrix.package.name }}
+    runs-on: ${{ matrix.package.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJson(inputs.packages) }}
+    steps:
+      - name: Free disk space
+        if: matrix.package.free_disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium \
+            /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: pip install --quiet PyYAML
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan
+          path: .archrepo/plan
+      - name: Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ matrix.package.name }}
+        run: python -m archrepo github-build "$PACKAGE"
+      - name: Upload package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pkg-${{ matrix.package.name }}-${{ matrix.package.key }}
+          path: .archrepo/upload/build
+          include-hidden-files: true
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: error
+      # Also for failed and timed out builds, so the next attempt does not start from scratch.
+      - name: Upload cache
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cache-${{ matrix.package.name }}
+          path: .archrepo/upload/cache
+          include-hidden-files: true
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: ignore
+      - name: Record failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed-${{ matrix.package.name }}-${{ matrix.package.key }}
+          path: .archrepo/upload/failure
+          include-hidden-files: true
+          overwrite: true
+          if-no-files-found: ignore

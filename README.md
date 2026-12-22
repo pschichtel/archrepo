@@ -1,0 +1,102 @@
+# archrepo
+
+Builds Arch Linux packages from pinned recipes (AUR, official or custom) and publishes them as a
+pacman repository. Packages are hosted in a GitHub release, the database on GitHub Pages.
+
+## Using the repository
+
+Requires pacman 6.1 or later for `CacheServer`.
+
+```sh
+curl -O https://pschichtel.github.io/archrepo/pschichtel.gpg
+gpg --show-keys pschichtel.gpg   # verify the fingerprint
+sudo pacman-key --add pschichtel.gpg
+sudo pacman-key --lsign-key <fingerprint>
+```
+
+`/etc/pacman.conf`:
+
+```ini
+[pschichtel]
+SigLevel = Required
+CacheServer = https://github.com/pschichtel/archrepo/releases/download/$arch
+Server = https://pschichtel.github.io/archrepo/$arch
+```
+
+## Adding a package
+
+The folder must be named like the recipe's `pkgbase`.
+
+```sh
+# AUR
+git submodule add -b master --name foo https://aur.archlinux.org/foo.git packages/foo/recipe
+# official package
+git submodule add -b main --name foo https://gitlab.archlinux.org/archlinux/packaging/packages/foo.git packages/foo/recipe
+# custom package
+mkdir -p packages/foo/recipe && $EDITOR packages/foo/recipe/PKGBUILD
+```
+
+To remove a package, delete its folder (`git rm`).
+
+- **Patches:** `packages/foo/patches/*.patch` are applied to the recipe in name order (`git apply`,
+  paths relative to `recipe/`). To patch upstream sources, add the source patch and the `PKGBUILD`
+  change with such a patch.
+- **Dependencies** on other packages of this repository are detected through package names and
+  `provides`. AUR dependencies have to be added as packages, too.
+- **Settings** are optional and go to `packages/foo/package.yaml`:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `install` | `[]` | Packages installed before makepkg resolves dependencies, e.g. to pick a JDK |
+| `setup` | `[]` | Commands run as root after that, e.g. `archlinux-java set java-21-openjdk` |
+| `check` | `true` | Run `check()` |
+| `rebuild` | `0` | `2` turns `pkgrel=1` into `1.2` |
+| `cache` | `[]` | Kept between builds: `ccache`, `go`, `cargo`, `build-dir` (makepkg's build directory) |
+| `free_disk` | `false` | Remove preinstalled software from the GitHub runner first |
+| `runner` | `ubuntu-latest` | GitHub runner label |
+| `timeout_minutes` | `120` | Limit for makepkg, at most 330 |
+
+### When packages are built
+
+A package is built when its **build key** changes: the content of the recipe, its patches, and
+`install`, `setup`, `check` and `rebuild`. Everything else is left alone and causes no downloads.
+
+- Published files never change. If a recipe changes without a new version, increase `rebuild`.
+- Packages are not rebuilt when a dependency changes. Increase `rebuild` if they need to be.
+- A failed build is not repeated until its key changes. To retry it anyway, start the workflow
+  manually, or locally use `--retry-failed`. Timeouts and download problems are retried on every run.
+- `-git` packages follow the pinned recipe, not upstream commits.
+
+## Running locally
+
+Needs `podman`, `git`, Python 3.14 with PyYAML, and `gpg` for signing. GitHub is not involved.
+
+```sh
+git submodule update --init
+python -m archrepo plan                 # what would be built, and why
+python -m archrepo build foo            # build foo and the dependencies it needs
+python -m archrepo run --jobs 2         # build everything that changed, update the repository
+python -m archrepo run foo --sign-key <key id>
+```
+
+The result is a complete repository in `.archrepo/repo`, logs are in `.archrepo/logs`:
+
+```ini
+[pschichtel]
+SigLevel = Optional TrustAll
+Server = file:///path/to/archrepo/.archrepo/repo/$arch
+```
+
+If podman does not work rootless, set `ARCHREPO_PODMAN="sudo podman"`. Tests: `python -m pytest`.
+
+## GitHub setup
+
+1. Create the environment `repo`, restrict it to the `master` branch and add the secret
+   `SIGNING_KEY`: an armored private key without passphrase (`gpg --armor --export-secret-keys`).
+2. After the first successful run, serve Pages from the root of the `gh-pages` branch.
+3. Keep immutable releases disabled, files are added to one release continuously.
+4. Install the Renovate app. It opens one pull request per updated package.
+
+Pull requests only build. Merging publishes the packages built in the pull request without
+building them again. Builds from forks are never reused. Do not use self-hosted runners for
+pull requests from forks: recipes are arbitrary code.

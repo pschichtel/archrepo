@@ -1,0 +1,2 @@
+# The recipe is written to reuse an existing build tree.
+cache: [build-dir, cargo]
