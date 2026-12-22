@@ -1,7 +1,7 @@
 # Name of the pacman repository, i.e. the [section] in the client's pacman.conf.
 repo: pschichtel
 arch: x86_64
-packager: archrepo <archrepo@pschichtel.github.io>
+packager: archrepo <archrepo@schich.tel>
 # Image the packages are built in, see https://github.com/pschichtel/makepkg-docker
 image: ghcr.io/pschichtel/makepkg:latest
 # pacman mirror used by builds, e.g. https://mirror.example.org/archlinux/$repo/os/$arch
@@ -12,4 +12,4 @@ mirror: null
 maven_mirror: https://maven-central.storage-download.googleapis.com/maven2/
 # Public locations, shown on the index page.
 packages_url: https://github.com/pschichtel/archrepo/releases/download/$arch
-metadata_url: https://pschichtel.github.io/archrepo/$arch
+metadata_url: https://schich.tel/archrepo/$arch

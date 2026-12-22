@@ -8,7 +8,7 @@ pacman repository. Packages are hosted in a GitHub release, the database on GitH
 Requires pacman 6.1 or later for `CacheServer`.
 
 ```sh
-curl -O https://pschichtel.github.io/archrepo/pschichtel.gpg
+curl -O https://schich.tel/archrepo/pschichtel.gpg
 gpg --show-keys pschichtel.gpg   # verify the fingerprint
 sudo pacman-key --add pschichtel.gpg
 sudo pacman-key --lsign-key <fingerprint>
@@ -20,7 +20,7 @@ sudo pacman-key --lsign-key <fingerprint>
 [pschichtel]
 SigLevel = Required
 CacheServer = https://github.com/pschichtel/archrepo/releases/download/$arch
-Server = https://pschichtel.github.io/archrepo/$arch
+Server = https://schich.tel/archrepo/$arch
 ```
 
 ## Adding a package
