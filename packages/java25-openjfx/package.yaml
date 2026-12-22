@@ -1,2 +1,3 @@
 # Needs both JDKs, install exactly these instead of whatever provides them.
 install: [jdk21-openjdk, jdk25-openjdk]
+cache: [gradle]

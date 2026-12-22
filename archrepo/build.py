@@ -30,8 +30,28 @@ LANGUAGE_CACHES = {
     },
     "go": {"GOCACHE": f"{CACHE}/go/build", "GOMODCACHE": f"{CACHE}/go/mod"},
     "cargo": {"CARGO_HOME": f"{CACHE}/cargo"},
+    "gradle": {},  # always set, see below
     "build-dir": {},
 }
+
+
+GRADLE_HOME = f"{CACHE}/gradle"
+GRADLE_INIT = """\
+def redirect = { repository ->
+    if (repository instanceof MavenArtifactRepository
+            && repository.url?.host in ['repo.maven.apache.org', 'repo1.maven.org']) {
+        repository.url = '%s'
+    }
+}
+beforeSettings { settings ->
+    settings.pluginManagement.repositories.all(redirect)
+    settings.dependencyResolutionManagement.repositories.all(redirect)
+}
+allprojects {
+    buildscript.repositories.all(redirect)
+    repositories.all(redirect)
+}
+"""
 
 
 class BuildFailed(Error):
@@ -132,8 +152,13 @@ def _prepare(c: Container, config: Config, settings: PackageConfig, cpus: int, d
     c.write("/etc/makepkg.conf.d/zz-archrepo.conf", makepkg_conf(config, settings, cpus))
     if config.mirror:
         c.write("/etc/pacman.d/mirrorlist", f"Server = {config.mirror}\n")
-    dirs = [f"{CACHE}/sources", "/build/tree", TREE, *(f"{CACHE}/{n}" for n in ("ccache", "go", "cargo"))]
+    caches = ("sources", "ccache", "go", "cargo", "gradle", "gradle/init.d")
+    dirs = ["/build/tree", TREE, *(f"{CACHE}/{name}" for name in caches)]
     c.run('install -d -o builder -g builder "$@"', *dirs)
+    init = f"{GRADLE_HOME}/init.d/archrepo.gradle"
+    c.run('rm -f "$1"', init)
+    if config.maven_mirror:
+        c.write(init, GRADLE_INIT % config.maven_mirror)
     # Keep downloaded packages in the cache, too.
     c.run(f"mkdir -p {CACHE}/pacman && sed -i '/^\\[options\\]/a CacheDir = {CACHE}/pacman/' /etc/pacman.conf")
     if any(deps.iterdir()):
@@ -212,6 +237,7 @@ def build(
     env = {k: v for name in settings.cache for k, v in LANGUAGE_CACHES[name].items()}
     # These tools ignore MAKEFLAGS.
     env |= {"CARGO_BUILD_JOBS": str(cpus), "CMAKE_BUILD_PARALLEL_LEVEL": str(cpus)}
+    env["GRADLE_USER_HOME"] = GRADLE_HOME
     try:
         collect_deps(item, plan, state, storage, work / "deps")
         with Container(config.image, log) as c:
