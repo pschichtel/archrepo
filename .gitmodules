@@ -74,3 +74,27 @@
 	path = packages/scala-dotty/recipe
 	url = https://aur.archlinux.org/scala-dotty.git
 	branch = master
+[submodule "apachedirectorystudio"]
+	path = packages/apachedirectorystudio/recipe
+	url = https://aur.archlinux.org/apachedirectorystudio.git
+	branch = master
+[submodule "pv-migrate"]
+	path = packages/pv-migrate/recipe
+	url = https://aur.archlinux.org/pv-migrate.git
+	branch = master
+[submodule "balena-etcher"]
+	path = packages/balena-etcher/recipe
+	url = https://aur.archlinux.org/balena-etcher.git
+	branch = master
+[submodule "qtqr"]
+	path = packages/qtqr/recipe
+	url = https://aur.archlinux.org/qtqr.git
+	branch = master
+[submodule "shrinkpdf"]
+	path = packages/shrinkpdf/recipe
+	url = https://aur.archlinux.org/shrinkpdf.git
+	branch = master
+[submodule "vim-puppet"]
+	path = packages/vim-puppet/recipe
+	url = https://aur.archlinux.org/vim-puppet.git
+	branch = master
