@@ -8,7 +8,7 @@ import yaml
 
 from .util import Error
 
-CACHES = ("ccache", "go", "cargo", "gradle", "build-dir")
+CACHES = ("ccache", "go", "cargo", "gradle", "sbt", "build-dir")
 MAX_TIMEOUT = 330  # leaves time to save caches within GitHub's 6 hour job limit
 NAME = re.compile(r"[a-z0-9@_+][a-z0-9@._+-]*")
 

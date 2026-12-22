@@ -1,0 +1,2 @@
+# Compiles for Java 8, which the newest JDKs may drop.
+install: [jdk21-openjdk]

@@ -1,0 +1,2 @@
+# Only contains scripts, but depends on a Java runtime. Use a small one instead of a whole JDK.
+install: [jre21-openjdk]

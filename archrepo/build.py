@@ -31,6 +31,7 @@ LANGUAGE_CACHES = {
     "go": {"GOCACHE": f"{CACHE}/go/build", "GOMODCACHE": f"{CACHE}/go/mod"},
     "cargo": {"CARGO_HOME": f"{CACHE}/cargo"},
     "gradle": {},  # always set, see below
+    "sbt": {},  # always set, see below
     "build-dir": {},
 }
 
@@ -52,6 +53,12 @@ allprojects {
     repositories.all(redirect)
 }
 """
+
+SBT_HOME = f"{CACHE}/sbt"
+SBT_ENV = {
+    "COURSIER_CACHE": f"{SBT_HOME}/coursier",
+    "SBT_OPTS": f"-Dsbt.boot.directory={SBT_HOME}/boot -Dsbt.ivy.home={SBT_HOME}/ivy",
+}
 
 
 class BuildFailed(Error):
@@ -152,13 +159,17 @@ def _prepare(c: Container, config: Config, settings: PackageConfig, cpus: int, d
     c.write("/etc/makepkg.conf.d/zz-archrepo.conf", makepkg_conf(config, settings, cpus))
     if config.mirror:
         c.write("/etc/pacman.d/mirrorlist", f"Server = {config.mirror}\n")
-    caches = ("sources", "ccache", "go", "cargo", "gradle", "gradle/init.d")
+    caches = ("sources", "ccache", "go", "cargo", "gradle", "gradle/init.d", "sbt")
     dirs = ["/build/tree", TREE, *(f"{CACHE}/{name}" for name in caches)]
     c.run('install -d -o builder -g builder "$@"', *dirs)
     init = f"{GRADLE_HOME}/init.d/archrepo.gradle"
     c.run('rm -f "$1"', init)
     if config.maven_mirror:
         c.write(init, GRADLE_INIT % config.maven_mirror)
+        mirror = config.maven_mirror.rstrip("/")
+        # The first file is for sbt itself, the second one for what it downloads.
+        c.write("/build/sbt-repositories", f"[repositories]\nlocal\ncentral: {mirror}/\n")
+        c.write("/build/coursier-mirrors", f"central.from=https://repo1.maven.org/maven2\ncentral.to={mirror}\n")
     # Keep downloaded packages in the cache, too.
     c.run(f"mkdir -p {CACHE}/pacman && sed -i '/^\\[options\\]/a CacheDir = {CACHE}/pacman/' /etc/pacman.conf")
     if any(deps.iterdir()):
@@ -237,7 +248,10 @@ def build(
     env = {k: v for name in settings.cache for k, v in LANGUAGE_CACHES[name].items()}
     # These tools ignore MAKEFLAGS.
     env |= {"CARGO_BUILD_JOBS": str(cpus), "CMAKE_BUILD_PARALLEL_LEVEL": str(cpus)}
-    env["GRADLE_USER_HOME"] = GRADLE_HOME
+    env |= {"GRADLE_USER_HOME": GRADLE_HOME, **SBT_ENV}
+    if config.maven_mirror:
+        env["SBT_OPTS"] += " -Dsbt.repository.config=/build/sbt-repositories"
+        env["COURSIER_MIRRORS"] = "/build/coursier-mirrors"
     try:
         collect_deps(item, plan, state, storage, work / "deps")
         with Container(config.image, log) as c:

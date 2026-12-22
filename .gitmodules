@@ -14,3 +14,63 @@
 	path = packages/ceph/recipe
 	url = https://aur.archlinux.org/ceph.git
 	branch = master
+[submodule "conan"]
+	path = packages/conan/recipe
+	url = https://aur.archlinux.org/conan.git
+	branch = master
+[submodule "jdownloader2"]
+	path = packages/jdownloader2/recipe
+	url = https://aur.archlinux.org/jdownloader2.git
+	branch = master
+[submodule "kubectl-cnpg"]
+	path = packages/kubectl-cnpg/recipe
+	url = https://aur.archlinux.org/kubectl-cnpg.git
+	branch = master
+[submodule "kubectl-rook-ceph"]
+	path = packages/kubectl-rook-ceph/recipe
+	url = https://aur.archlinux.org/kubectl-rook-ceph.git
+	branch = master
+[submodule "pdk"]
+	path = packages/pdk/recipe
+	url = https://aur.archlinux.org/pdk.git
+	branch = master
+[submodule "protonup-rs"]
+	path = packages/protonup-rs/recipe
+	url = https://aur.archlinux.org/protonup-rs.git
+	branch = master
+[submodule "scala"]
+	path = packages/scala/recipe
+	url = https://aur.archlinux.org/scala.git
+	branch = master
+[submodule "teams-for-linux"]
+	path = packages/teams-for-linux/recipe
+	url = https://aur.archlinux.org/teams-for-linux.git
+	branch = master
+[submodule "yay"]
+	path = packages/yay/recipe
+	url = https://aur.archlinux.org/yay.git
+	branch = master
+[submodule "can-utils"]
+	path = packages/can-utils/recipe
+	url = https://aur.archlinux.org/can-utils.git
+	branch = master
+[submodule "docker-credential-secretservice"]
+	path = packages/docker-credential-secretservice/recipe
+	url = https://aur.archlinux.org/docker-credential-secretservice.git
+	branch = master
+[submodule "async-profiler"]
+	path = packages/async-profiler/recipe
+	url = https://aur.archlinux.org/async-profiler.git
+	branch = master
+[submodule "droidcam-obs-plugin"]
+	path = packages/droidcam-obs-plugin/recipe
+	url = https://aur.archlinux.org/droidcam-obs-plugin.git
+	branch = master
+[submodule "yubico-authenticator"]
+	path = packages/yubico-authenticator/recipe
+	url = https://aur.archlinux.org/yubico-authenticator.git
+	branch = master
+[submodule "scala-dotty"]
+	path = packages/scala-dotty/recipe
+	url = https://aur.archlinux.org/scala-dotty.git
+	branch = master

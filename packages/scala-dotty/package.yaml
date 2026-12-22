@@ -1,0 +1,2 @@
+# Builds the packages scala3 and scala-dotty. Only repackages a release, any small JDK will do.
+install: [jdk8-openjdk]

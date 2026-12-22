@@ -7,7 +7,7 @@ image: ghcr.io/pschichtel/makepkg:latest
 # pacman mirror used by builds, e.g. https://mirror.example.org/archlinux/$repo/os/$arch
 # null uses the mirrors configured in the image.
 mirror: null
-# Used by Gradle instead of Maven Central, which rate limits the shared addresses of GitHub's
+# Used by Gradle and sbt instead of Maven Central, which rate limits the shared addresses of GitHub's
 # runners. null uses Maven Central.
 maven_mirror: https://maven-central.storage-download.googleapis.com/maven2/
 # Public locations, shown on the index page.

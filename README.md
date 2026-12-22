@@ -51,7 +51,7 @@ To remove a package, delete its folder (`git rm`).
 | `setup` | `[]` | Commands run as root after that, e.g. `archlinux-java set java-21-openjdk` |
 | `check` | `true` | Run `check()` |
 | `rebuild` | `0` | `2` turns `pkgrel=1` into `1.2` |
-| `cache` | `[]` | Kept between builds: `ccache`, `go`, `cargo`, `gradle`, `build-dir` (makepkg's build directory) |
+| `cache` | `[]` | Kept between builds: `ccache`, `go`, `cargo`, `gradle`, `sbt`, `build-dir` (makepkg's build directory) |
 | `free_disk` | `false` | Remove preinstalled software from the GitHub runner first |
 | `runner` | `ubuntu-latest` | GitHub runner label |
 | `timeout_minutes` | `120` | Limit for makepkg, at most 330 |

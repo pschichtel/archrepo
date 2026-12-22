@@ -1,0 +1,3 @@
+# The recipe builds with Java 8, don't let another provider of java-environment in.
+install: [jdk8-openjdk]
+cache: [sbt]
