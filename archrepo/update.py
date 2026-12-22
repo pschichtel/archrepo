@@ -1,0 +1,407 @@
+"""Moves pinned recipes to newer upstream commits if these are known to be harmless.
+
+Every new commit must either be signed with a trusted key, or come from the same author and
+maintainer and change nothing but versions and hashes. Everything else is left to a pull request.
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import urllib.parse
+import urllib.request
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+
+from .config import Config, load_package_config, package_names
+from .recipe import Recipe, Srcinfo, prepare
+from .util import Error, run
+
+AUR = "https://aur.archlinux.org"
+MAINTAINERS = "aur-maintainers.yaml"
+MAINTAINERS_HEADER = """\
+# AUR account maintaining each package. Automatic updates stop when it changes.
+# To accept a new maintainer, change the name here.
+"""
+
+VERSION = re.compile(
+    r"""^(pkgver|pkgrel|epoch)=(["']?)([A-Za-z0-9][A-Za-z0-9._+]*)\2(?=[ \t]*(?:#.*)?$)""", re.MULTILINE
+)
+SUMS = re.compile(
+    r"^(?:md5|sha1|sha224|sha256|sha384|sha512|b2)sums(?:_[a-z0-9_]+)?=\([^)]*\)", re.MULTILINE
+)
+DIGEST = re.compile(r"(?<![0-9A-Za-z])[0-9a-fA-F]+(?![0-9A-Za-z])")
+DIGEST_LENGTHS = (32, 40, 56, 64, 96, 128)
+
+
+class Rejected(Error):
+    """The update needs a human."""
+
+
+@dataclass
+class Candidate:
+    name: str
+    path: str  # of the submodule, relative to the root
+    url: str
+    pin: str
+    head: str
+
+    @property
+    def from_aur(self) -> bool:
+        return self.url.startswith(f"{AUR}/")
+
+
+@dataclass
+class Update:
+    name: str
+    version: str
+    commits: list[tuple[str, str]]  # commit and why it was accepted
+
+
+def git(directory: Path, *args: str) -> str:
+    return run(["git", "-C", str(directory), *args], env=os.environ | {"GIT_TERMINAL_PROMPT": "0"})
+
+
+# Rule A: signatures
+
+
+class Verifier:
+    """Checks signatures against the given key files only, ignoring the user's keyring."""
+
+    def __init__(self, keys: list[Path]):
+        self.keys = keys
+
+    def __enter__(self) -> "Verifier":
+        self.home = Path(tempfile.mkdtemp(prefix="archrepo-"))
+        self.env = os.environ | {"GNUPGHOME": str(self.home)}
+        try:
+            signers = []
+            for key in self.keys:
+                if key.suffix == ".asc":
+                    run(["gpg", "--batch", "--quiet", "--import", str(key)], env=self.env)
+                elif key.suffix == ".pub":
+                    lines = [line.strip() for line in key.read_text().splitlines()]
+                    signers += [f'trusted namespaces="git" {line}\n' for line in lines if line]
+                else:
+                    raise Error(f"{key}: expected a .asc (GPG) or .pub (SSH) file")
+            (self.home / "signers").write_text("".join(signers))
+        except BaseException:
+            self.__exit__()
+            raise
+        return self
+
+    def __exit__(self, *_) -> None:
+        shutil.rmtree(self.home, ignore_errors=True)
+
+    def signer(self, repo: Path, commit: str) -> str | None:
+        """The trusted key that signed a commit."""
+        result = subprocess.run(
+            ["git", "-C", str(repo), "-c", "gpg.program=gpg", "-c", "gpg.openpgp.program=gpg",
+             "-c", "gpg.ssh.program=ssh-keygen", "-c", "gpg.minTrustLevel=undefined",
+             "-c", f"gpg.ssh.allowedSignersFile={self.home / 'signers'}",
+             "verify-commit", "--raw", commit],
+            capture_output=True, text=True, errors="replace", env=self.env | {"LC_ALL": "C"},
+        )
+        if result.returncode != 0:
+            return None
+        # gpg reports GOODSIG only for valid keys, there are others for expired and revoked ones.
+        if re.search(r"^\[GNUPG:\] GOODSIG ", result.stderr, re.MULTILINE):
+            if valid := re.search(r"^\[GNUPG:\] VALIDSIG ([0-9A-F]+)", result.stderr, re.MULTILINE):
+                return f"GPG key {valid[1]}"
+        # git also accepts unknown SSH keys, but then prints "signature with" instead of "for".
+        if good := re.search(r'^Good "git" signature for trusted with \S+ key (\S+)$', result.stderr,
+                             re.MULTILINE):
+            return f"SSH key {good[1]}"
+        return None
+
+
+def trusted_keys(config: Config, name: str) -> list[Path]:
+    directories = (config.root / "trusted-keys", config.root / "packages" / name / "trusted-keys")
+    return [path for directory in directories if directory.is_dir() for path in sorted(directory.iterdir())]
+
+
+# Rule B: only versions and hashes
+
+
+def mask(pkgbuild: str) -> str:
+    """Replace everything that may change. NUL marks replacements, it cannot occur in the input."""
+    if "\0" in pkgbuild:
+        raise Rejected("PKGBUILD contains NUL bytes")
+
+    def version(match: re.Match) -> str:
+        if ".." in match[3]:  # could leave a directory of a URL
+            return match[0]
+        return f"{match[1]}={match[2]}\0{match[2]}"
+
+    def digest(match: re.Match) -> str:
+        return f"\0{len(match[0])}\0" if len(match[0]) in DIGEST_LENGTHS else match[0]
+
+    masked = VERSION.sub(version, pkgbuild)
+    return SUMS.sub(lambda match: DIGEST.sub(digest, match[0]), masked)
+
+
+def is_harmless(old: str, new: str) -> bool:
+    """Whether two PKGBUILDs differ only in versions and hashes."""
+    return mask(old) == mask(new)
+
+
+def _author(repo: Path, commit: str) -> str:
+    return git(repo, "log", "-1", "--no-show-signature", "--no-mailmap", "--format=%an <%ae>", commit).strip()
+
+
+def _pkgbuild(repo: Path, commit: str) -> str:
+    result = subprocess.run(["git", "-C", str(repo), "cat-file", "blob", f"{commit}:PKGBUILD"], capture_output=True)
+    if result.returncode != 0:
+        raise Rejected("PKGBUILD is missing")
+    return result.stdout.decode("latin-1")  # accepts and keeps every byte
+
+
+def check_unsigned(repo: Path, commit: str, author: str) -> None:
+    """Raise Rejected unless a commit changes only versions and hashes."""
+    parents = git(repo, "rev-list", "--parents", "-n1", commit).split()[1:]
+    if len(parents) != 1:
+        raise Rejected("is a merge or has no parent")
+    if (actual := _author(repo, commit)) != author:
+        raise Rejected(f"was made by {actual} instead of {author}")
+    changes = git(repo, "diff-tree", "-r", "-z", "--raw", "--no-renames", parents[0], commit).split("\0")
+    for info, path in zip(changes[::2], changes[1::2]):
+        old_mode, new_mode, *_ = info.lstrip(":").split()
+        if path not in ("PKGBUILD", ".SRCINFO"):
+            raise Rejected(f"changes {path!r}")
+        if old_mode != new_mode:
+            raise Rejected(f"adds, removes or changes the mode of {path}")
+    if not is_harmless(_pkgbuild(repo, parents[0]), _pkgbuild(repo, commit)):
+        raise Rejected("changes more than versions and hashes in PKGBUILD")
+
+
+# Maintainers
+
+
+def fetch_maintainers(names: dict[str, str]) -> dict[str, str | None]:
+    """Current AUR maintainers. Takes and returns recipes, looked up by one of their packages."""
+    data = urllib.parse.urlencode([("arg[]", package) for package in names.values()]).encode()
+    request = urllib.request.Request(f"{AUR}/rpc/v5/info", data, {"User-Agent": "archrepo"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            results = json.load(response)["results"]
+        found = {entry["PackageBase"]: entry.get("Maintainer") for entry in results}
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise Error(f"cannot get maintainers from the AUR: {e}") from e
+    return {name: found.get(name) for name in names}
+
+
+def load_maintainers(config: Config) -> dict[str, str]:
+    path = config.root / MAINTAINERS
+    try:
+        data = (yaml.safe_load(path.read_text()) if path.exists() else None) or {}
+    except yaml.YAMLError as e:
+        raise Error(f"{path}: {e}") from e
+    if not isinstance(data, dict) or not all(isinstance(v, str) for pair in data.items() for v in pair):
+        raise Error(f"{path}: expected package names and accounts (quote numbers)")
+    return data
+
+
+def save_maintainers(config: Config, maintainers: dict[str, str]) -> None:
+    (config.root / MAINTAINERS).write_text(MAINTAINERS_HEADER + yaml.safe_dump(maintainers))
+
+
+# Finding and applying updates
+
+
+def submodules(config: Config, names: list[str]) -> list[Candidate]:
+    """The pinned recipes, with the branch name in place of its commit."""
+    if not (config.root / ".gitmodules").exists():
+        return []
+    settings: dict[str, dict[str, str]] = {}
+    for entry in git(config.root, "config", "--file", ".gitmodules", "--list", "-z").split("\0"):
+        key, _, value = entry.partition("\n")
+        if key.startswith("submodule."):
+            name, _, field = key.removeprefix("submodule.").rpartition(".")
+            settings.setdefault(name, {})[field] = value
+    pins = {}
+    for entry in filter(None, git(config.root, "ls-tree", "-r", "-z", "HEAD", "packages/").split("\0")):
+        info, _, path = entry.partition("\t")
+        if info.startswith("160000 "):
+            pins[path] = info.split()[2]
+    result = []
+    for name in names:
+        path = f"packages/{name}/recipe"
+        module = next((m for m in settings.values() if m.get("path") == path), None)
+        if module and path in pins:
+            branch = f"refs/heads/{module['branch']}" if "branch" in module else "HEAD"
+            result.append(Candidate(name, path, module["url"], pins[path], branch))
+    return result
+
+
+def _find_head(module: Candidate) -> Candidate | Error:
+    try:
+        out = run(["git", "ls-remote", "--exit-code", module.url, module.head],
+                  env=os.environ | {"GIT_TERMINAL_PROMPT": "0"}, timeout=60)
+    except subprocess.TimeoutExpired:
+        return Error("timed out")
+    except Error as e:
+        return e
+    return Candidate(module.name, module.path, module.url, module.pin, out.split()[0])
+
+
+def _check_out(config: Config, module: Candidate) -> Path:
+    """Make sure that a submodule is at its pinned commit."""
+    recipe = config.root / module.path
+    if not (recipe / ".git").exists():
+        git(config.root, "submodule", "--quiet", "update", "--init", "--", module.path)
+    if git(recipe, "rev-parse", "HEAD").strip() != module.pin or git(recipe, "status", "--porcelain"):
+        raise Rejected("the submodule has local changes")
+    return recipe
+
+
+def _check_commits(
+    config: Config, candidate: Candidate, repo: Path, maintainer_problem: Callable[[], str | None]
+) -> list[tuple[str, str]]:
+    ancestor = ["git", "-C", str(repo), "merge-base", "--is-ancestor", candidate.pin, candidate.head]
+    if subprocess.run(ancestor, capture_output=True).returncode != 0:
+        raise Rejected("the pinned commit is not part of the branch anymore")
+    author = _author(repo, candidate.pin)
+    accepted = []
+    with Verifier(trusted_keys(config, candidate.name)) as verifier:
+        for commit in git(repo, "rev-list", "--reverse", f"{candidate.pin}..{candidate.head}").split():
+            if signer := verifier.signer(repo, commit):
+                accepted.append((commit, f"signed with {signer}"))
+                continue
+            try:
+                check_unsigned(repo, commit, author)
+            except Rejected as e:
+                raise Rejected(f"commit {commit[:10]} {e}") from e
+            if problem := maintainer_problem():
+                raise Rejected(problem)
+            accepted.append((commit, "only versions and hashes"))
+    return accepted
+
+
+def _check_recipe(config: Config, name: str, recipe: Path, generate: Callable) -> str:
+    """Check the recipe as a whole and return its version. This evaluates the PKGBUILD."""
+    path = recipe / ".SRCINFO"
+    if path.is_symlink() or not path.is_file():
+        raise Rejected(".SRCINFO is missing")
+    work = config.work / "update" / name
+    try:
+        # A copy without git's files, they are none of the PKGBUILD's business.
+        shutil.rmtree(work, ignore_errors=True)
+        shutil.copytree(recipe, work, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+        settings = load_package_config(config.root / "packages" / name)
+        generated = generate([Recipe(name, settings, work, "", None)])[name]
+        if generated.encode() != path.read_bytes():
+            raise Rejected(".SRCINFO does not match PKGBUILD")
+        info = Srcinfo.parse(generated)
+        if info.pkgbase != name:
+            raise Rejected(f"pkgbase is now {info.pkgbase}")
+        prepare(config, name, work)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return info.version
+
+
+def _message(update: Update) -> str:
+    # No text from upstream commits: GitHub acts on things like "fixes #1" or "[skip ci]".
+    lines = [f"- {commit[:12]}: {reason}" for commit, reason in update.commits]
+    return "\n".join([f"Update {update.name} to {update.version}", "", "Included recipe commits:", *lines])
+
+
+def update(
+    config: Config,
+    names: list[str],
+    dry_run: bool,
+    generate: Callable[[list[Recipe]], dict[str, str]],
+    report: Callable[[str, str], None],
+    get_maintainers: Callable[[dict[str, str]], dict[str, str | None]] = fetch_maintainers,
+) -> list[Update]:
+    """Commit all acceptable updates. Calls report(package, reason) for those that are not."""
+    known = package_names(config)
+    if unknown := set(names) - set(known):
+        raise Error(f"unknown packages: {', '.join(sorted(unknown))}")
+    modules = submodules(config, names or known)
+    with ThreadPoolExecutor(4) as executor:
+        heads = list(executor.map(_find_head, modules))
+    candidates = []
+    for module, head in zip(modules, heads):
+        if isinstance(head, Error):
+            report(module.name, f"cannot check for updates: {head}")
+        elif head.head != head.pin:
+            candidates.append(head)
+
+    maintainers = load_maintainers(config)
+    new = [m for m in modules if m.from_aur and m.name not in maintainers]
+    current: dict[str, str | None] = {}
+    maintainers_error = "the AUR maintainer is unknown"
+    wanted = {m.name: m for m in [*new, *candidates] if m.from_aur}
+    if wanted:
+        packages = {}
+        for name, module in wanted.items():
+            try:
+                _check_out(config, module)
+                info = Srcinfo.parse((config.root / module.path / ".SRCINFO").read_text())
+                packages[name] = info.names[0]
+            except (Error, OSError):
+                packages[name] = name
+        try:
+            current = get_maintainers(packages)
+        except Error as e:
+            maintainers_error = str(e)
+            print(f"warning: {e}")
+    recorded = {m.name: current[m.name] for m in new if current.get(m.name)}
+    if recorded:
+        maintainers |= recorded
+        for name, account in recorded.items():
+            print(f"{name}: maintained by {account}", flush=True)
+        if not dry_run:
+            if git(config.root, "status", "--porcelain", "--", MAINTAINERS):
+                raise Error(f"{MAINTAINERS} has uncommitted changes")
+            save_maintainers(config, maintainers)
+            git(config.root, "add", "--", MAINTAINERS)
+            git(config.root, "commit", "--quiet", "-m",
+                f"Record AUR maintainers of {', '.join(recorded)}", "--", MAINTAINERS)
+
+    updates = []
+    for candidate in candidates:
+        name = candidate.name
+
+        def maintainer_problem() -> str | None:
+            if not candidate.from_aur:
+                return None
+            if name not in current:
+                return maintainers_error
+            if current[name] is None:
+                return "the package has no AUR maintainer"
+            if current[name] != maintainers.get(name):
+                return f"the AUR maintainer changed from {maintainers.get(name)} to {current[name]}"
+            return None
+
+        repo = None
+        accepted = False
+        try:
+            repo = _check_out(config, candidate)
+            git(repo, "fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "origin", candidate.head)
+            commits = _check_commits(config, candidate, repo, maintainer_problem)
+            git(repo, "checkout", "--quiet", "--detach", candidate.head)
+            version = _check_recipe(config, name, repo, generate)
+            result = Update(name, version, commits)
+            if not dry_run:
+                git(config.root, "add", "--", candidate.path)
+                git(config.root, "commit", "--quiet", "-m", _message(result), "--", candidate.path)
+            accepted = True
+            updates.append(result)
+            print(f"{name}: {'can be updated' if dry_run else 'updated'} to {version}", flush=True)
+            for commit, reason in commits:
+                print(f"  {commit[:12]}: {reason}", flush=True)
+        except Error as e:
+            report(name, str(e))
+        finally:
+            if repo and (dry_run or not accepted):
+                git(repo, "checkout", "--quiet", "--detach", "--force", candidate.pin)
+                git(config.root, "reset", "--quiet", "--", candidate.path)
+    return updates

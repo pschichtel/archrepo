@@ -1,0 +1,397 @@
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+import pytest
+
+from archrepo.update import is_harmless, load_maintainers, update
+from archrepo.util import Error
+
+A, B = "a" * 64, "b" * 64
+PKGBUILD = """\
+pkgname=foo
+pkgver={version}
+pkgrel=1
+url=https://example.org
+source=("https://example.org/$pkgver.tar.gz" 'local.patch')
+sha256sums=('{digest}'
+            'SKIP')
+package() {{
+  echo {package}
+}}
+"""
+ME = ("Me", "me@example.org")
+
+
+def pkgbuild(version="1", digest=A, package="hello"):
+    return PKGBUILD.format(version=version, digest=digest, package=package)
+
+
+def srcinfo(text, extra=""):
+    """What makepkg would print for the PKGBUILD above."""
+    version = text.split("pkgver=")[1].split("\n")[0]
+    return f"pkgbase = foo\n\tpkgver = {version}\n\tpkgrel = 1\n{extra}\npkgname = foo\n"
+
+
+class Upstream:
+    """The recipe's repository in the AUR."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        path.mkdir()
+        self.git("init", "-q", "-b", "master")
+        self.commit()
+
+    def git(self, *args, env=None):
+        return subprocess.run(["git", "-C", str(self.path), *args], check=True, capture_output=True,
+                              text=True, env=os.environ | (env or {})).stdout.strip()
+
+    def write(self, text, info=None):
+        (self.path / "PKGBUILD").write_text(text)
+        (self.path / ".SRCINFO").write_text(srcinfo(text) if info is None else info)
+
+    def commit(self, *options, author=ME, config=(), env=None, info=None, **fields):
+        self.write(pkgbuild(**fields), info)
+        return self.save(*options, author=author, config=config, env=env)
+
+    def save(self, *options, author=ME, config=(), env=None):
+        self.git("add", "-A")
+        self.git(*config, "commit", "-q", "--allow-empty", "-m", "fixes #1 [skip ci]", *options,
+                 env={"GIT_AUTHOR_NAME": author[0], "GIT_AUTHOR_EMAIL": author[1]} | (env or {}))
+        return self.git("rev-parse", "HEAD")
+
+
+class World:
+    def __init__(self, repo, upstream):
+        self.repo, self.upstream = repo, upstream
+        self.root = repo.root
+        self.maintainer: str | None = "alice"
+        self.reports: dict[str, str] = {}
+        self.generated = 0
+
+    def generate(self, recipes):
+        self.generated += 1
+        return {r.name: srcinfo((r.path / "PKGBUILD").read_text()) for r in recipes}
+
+    def update(self, dry_run=False):
+        self.reports = {}
+        return update(self.repo.config, [], dry_run, self.generate, self.reports.__setitem__,
+                      lambda names: {name: self.maintainer for name in names})
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True,
+                              text=True).stdout.strip()
+
+    @property
+    def pin(self):
+        return self.git("rev-parse", "HEAD:packages/foo/recipe")
+
+    def rejected(self, reason):
+        before = self.git("rev-parse", "HEAD")
+        assert self.update() == []
+        assert reason in self.reports["foo"]
+        assert self.git("rev-parse", "HEAD") == before
+        assert self.git("status", "--porcelain") == ""
+        return True
+
+
+@pytest.fixture
+def world(repo, tmp_path_factory, monkeypatch):
+    for role in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{role}_NAME", "Test")
+        monkeypatch.setenv(f"GIT_{role}_EMAIL", "test@example.org")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
+    aur = tmp_path_factory.mktemp("aur")
+    monkeypatch.setattr("archrepo.update.AUR", f"file://{aur}")
+    upstream = Upstream(aur / "foo.git")
+    world = World(repo, upstream)
+    world.git("submodule", "add", "-q", "-b", "master", "--name", "foo", f"file://{upstream.path}",
+              "packages/foo/recipe")
+    world.git("add", "-A")
+    world.git("commit", "-q", "-m", "initial")
+    world.update()  # records the maintainer
+    return world
+
+
+@pytest.fixture(scope="module")
+def keys():
+    """GPG keys 'good', 'other' and 'expired', and the SSH key 'ssh'. Short path because of gpg-agent."""
+    home = Path(tempfile.mkdtemp(prefix="gpg-"))
+    env = os.environ | {"GNUPGHOME": str(home)}
+
+    def gpg(*args):
+        return subprocess.run(["gpg", "--batch", "--quiet", "--passphrase", "", "--pinentry-mode", "loopback",
+                               *args], env=env, check=True, capture_output=True, text=True).stdout
+
+    old = ("--faked-system-time", "20200101T000000")
+    for name, options, expiry in (("good", (), "0"), ("other", (), "0"), ("expired", old, "1y")):
+        gpg(*options, "--quick-generate-key", f"{name} <{name}@example.org>", "ed25519", "sign", expiry)
+        (home / f"{name}.asc").write_text(gpg("--armor", "--export", f"{name}@example.org"))
+    # git calls gpg without options, but the expired key can only sign in the past.
+    wrapper = home / "old-gpg"
+    wrapper.write_text(f'#!/bin/sh\nexec gpg {" ".join(old)} "$@"\n')
+    wrapper.chmod(0o755)
+    for name in ("ssh", "ssh-other"):
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(home / name)], check=True)
+    yield home
+    subprocess.run(["gpgconf", "--kill", "all"], env=env)
+    shutil.rmtree(home)
+
+
+def sign(world, keys, name, **fields):
+    if name.startswith("ssh"):
+        config = ("-c", "gpg.format=ssh", "-c", f"user.signingKey={keys / name}")
+    else:
+        program = keys / "old-gpg" if name == "expired" else "gpg"
+        config = ("-c", f"user.signingKey={name}@example.org", "-c", f"gpg.program={program}")
+    return world.upstream.commit("-S", config=config, env={"GNUPGHOME": str(keys)}, **fields)
+
+
+def trust(world, keys, file, directory="packages/foo/trusted-keys"):
+    target = world.root / directory
+    target.mkdir(parents=True)
+    shutil.copy(keys / file, target)
+    world.git("add", "-A")
+    world.git("commit", "-q", "-m", "trust")
+
+
+def test_updates_versions_and_hashes(world):
+    world.upstream.commit(version="2", digest=B)
+    head = world.upstream.commit(version="3.0.r1+g12", digest=A)
+    (done,) = world.update()
+    assert done.version == "3.0.r1+g12-1"
+    assert len(done.commits) == 2
+    assert world.pin == head
+    assert world.git("status", "--porcelain") == ""
+    message = world.git("log", "-1", "--format=%B")
+    assert message.startswith("Update foo to 3.0.r1+g12-1\n")
+    assert "#1" not in message and "skip ci" not in message
+    assert world.update() == [] and world.reports == {}
+
+
+def test_nothing_new_does_not_evaluate_anything(world):
+    assert world.update() == []
+    assert world.generated == 0
+
+
+def test_dry_run_changes_nothing(world):
+    world.upstream.commit(version="2")
+    before = world.git("rev-parse", "HEAD")
+    assert [u.version for u in world.update(dry_run=True)] == ["2-1"]
+    assert world.git("rev-parse", "HEAD") == before
+    assert world.git("status", "--porcelain") == ""
+
+
+def test_works_in_a_fresh_clone(world):
+    world.git("submodule", "deinit", "-q", "-f", "--all")
+    head = world.upstream.commit(version="2")
+    assert world.update()
+    assert world.pin == head
+
+
+def test_other_staged_changes_are_not_committed(world):
+    world.upstream.commit(version="2")
+    (world.root / "mine").write_text("x")
+    world.git("add", "mine")
+    assert world.update()
+    assert world.git("status", "--porcelain") == "A  mine"
+
+
+def test_local_changes_in_the_recipe_are_kept(world):
+    world.upstream.commit(version="2")
+    file = world.root / "packages/foo/recipe/PKGBUILD"
+    file.write_text("mine")
+    assert world.update() == []
+    assert "local changes" in world.reports["foo"]
+    assert file.read_text() == "mine"
+
+
+@pytest.mark.parametrize("author", [("Me", "you@example.org"), ("You", "me@example.org")])
+def test_other_author(world, author):
+    world.upstream.commit(version="2", author=author)
+    assert world.rejected("was made by")
+
+
+def test_one_bad_commit_among_good_ones(world):
+    world.upstream.commit(version="2")
+    world.upstream.commit(version="3", package="bad")
+    world.upstream.commit(version="4")
+    assert world.rejected("more than versions and hashes")
+    assert world.generated == 0
+
+
+def test_extra_file(world):
+    (world.upstream.path / "foo.install").write_text("x")
+    world.upstream.commit(version="2")
+    assert world.rejected("changes 'foo.install'")
+
+
+def test_mode_change(world):
+    (world.upstream.path / "PKGBUILD").chmod(0o755)
+    world.upstream.commit(version="2")
+    assert world.rejected("mode of PKGBUILD")
+
+
+def test_merge(world):
+    world.upstream.git("checkout", "-q", "-b", "side")
+    world.upstream.commit(version="2")
+    world.upstream.git("checkout", "-q", "master")
+    world.upstream.git("merge", "-q", "--no-ff", "-m", "merge", "side", env={
+        "GIT_AUTHOR_NAME": ME[0], "GIT_AUTHOR_EMAIL": ME[1]})
+    assert world.rejected("is a merge")
+
+
+def test_rewritten_history(world):
+    world.upstream.commit("--amend", version="2")
+    assert world.rejected("not part of the branch")
+
+
+def test_maintainer_changed_and_confirmed(world):
+    head = world.upstream.commit(version="2")
+    world.maintainer = "mallory"
+    assert world.rejected("changed from alice to mallory")
+    file = world.root / "aur-maintainers.yaml"
+    file.write_text(file.read_text().replace("alice", "mallory"))
+    world.git("commit", "-qam", "accept")
+    assert world.update()
+    assert world.pin == head
+
+
+def test_orphaned(world):
+    world.upstream.commit(version="2")
+    world.maintainer = None
+    assert world.rejected("has no AUR maintainer")
+
+
+def test_maintainers_unavailable(world):
+    world.upstream.commit(version="2")
+
+    def fail(names):
+        raise Error("AUR is down")
+
+    assert update(world.repo.config, [], False, world.generate, world.reports.__setitem__, fail) == []
+    assert world.reports["foo"] == "AUR is down"
+
+
+def test_maintainer_is_recorded(world):
+    assert load_maintainers(world.repo.config) == {"foo": "alice"}
+    assert world.git("log", "-1", "--format=%s") == "Record AUR maintainers of foo"
+
+
+@pytest.mark.parametrize("info", [
+    srcinfo(pkgbuild(version="1")),
+    srcinfo(pkgbuild(version="2"), "\tdepends = evil\n"),
+    srcinfo(pkgbuild(version="2"), "\turl = https://evil.example\n"),
+    srcinfo(pkgbuild(version="2")) + "\n",
+])
+@pytest.mark.parametrize("signed", [False, True])
+def test_inconsistent_srcinfo(world, keys, info, signed):
+    if signed:
+        trust(world, keys, "good.asc")
+        sign(world, keys, "good", version="2", info=info)
+    else:
+        world.upstream.commit(version="2", info=info)
+    assert world.rejected(".SRCINFO does not match")
+
+
+def test_missing_srcinfo(world, keys):
+    trust(world, keys, "good.asc")
+    world.upstream.commit(version="2")
+    subprocess.run(["git", "-C", str(world.upstream.path), "rm", "-q", ".SRCINFO"], check=True)
+    world.upstream.save("-S", "--amend", config=("-c", "user.signingKey=good@example.org"),
+                        env={"GNUPGHOME": str(keys)})
+    assert world.rejected(".SRCINFO is missing")
+
+
+def test_patch_that_no_longer_applies(world):
+    patches = world.root / "packages/foo/patches"
+    patches.mkdir()
+    (patches / "1.patch").write_text(
+        "--- a/PKGBUILD\n+++ b/PKGBUILD\n@@ -1,3 +1,3 @@\n pkgname=foo\n-pkgver=1\n+pkgver=1.1\n pkgrel=1\n")
+    world.git("add", "-A")
+    world.git("commit", "-q", "-m", "patch")
+    world.upstream.commit(version="2")
+    assert world.rejected("1.patch does not apply")
+
+
+@pytest.mark.parametrize("key, file", [("good", "good.asc"), ("ssh", "ssh.pub")])
+@pytest.mark.parametrize("directory", ["trusted-keys", "packages/foo/trusted-keys"])
+def test_trusted_signature_allows_everything(world, keys, key, file, directory):
+    trust(world, keys, file, directory)
+    world.maintainer = "somebody"
+    (world.upstream.path / "foo.install").write_text("x")
+    head = sign(world, keys, key, version="2", package="something else", author=("X", "x@example.org"))
+    (done,) = world.update()
+    assert "signed with" in done.commits[0][1]
+    assert world.pin == head
+
+
+@pytest.mark.parametrize("key, file, directory", [
+    ("other", "good.asc", "trusted-keys"),
+    ("ssh-other", "ssh.pub", "trusted-keys"),
+    ("ssh", "good.asc", "trusted-keys"),
+    ("expired", "expired.asc", "trusted-keys"),
+    ("good", "good.asc", "packages/bar/trusted-keys"),
+    ("ssh", "ssh.pub", "packages/bar/trusted-keys"),
+])
+def test_untrusted_signature(world, keys, key, file, directory):
+    trust(world, keys, file, directory)
+    sign(world, keys, key, version="2", package="something else")
+    assert world.rejected("more than versions and hashes")
+
+
+def test_unsigned_commit_after_a_signed_one(world, keys):
+    trust(world, keys, "good.asc")
+    sign(world, keys, "good", version="2", package="something else")
+    world.upstream.commit(version="3", package="bad")
+    assert world.rejected("more than versions and hashes")
+
+
+OLD = pkgbuild()
+
+
+@pytest.mark.parametrize("new", [
+    pkgbuild(version="2", digest=B),
+    OLD.replace("pkgrel=1", "pkgrel=2"),
+])
+def test_harmless(new):
+    assert is_harmless(OLD, new)
+
+
+@pytest.mark.parametrize("new", [
+    pkgbuild(version="$(evil)"),
+    pkgbuild(version="`evil`"),
+    pkgbuild(version="1 evil"),
+    pkgbuild(version="1;evil"),
+    pkgbuild(version="1/../../evil"),
+    pkgbuild(version="1.."),
+    pkgbuild(version=""),
+    pkgbuild(version="'1'"),
+    pkgbuild(version="1 # comment"),
+    pkgbuild(digest="SKIP"),
+    pkgbuild(digest="b" * 32),
+    pkgbuild(digest="b" * 63),
+    pkgbuild(digest="$(evil)"),
+    OLD.replace("SKIP", B),
+    OLD.replace("pkgrel=1", "pkgrel=1\nepoch=1"),
+    OLD.replace("example.org/$", "evil.example/$"),
+    OLD.replace("\n", "\r\n"),
+    OLD + "\n",
+    OLD + "pkgver=2\n",
+])
+def test_not_harmless(new):
+    assert not is_harmless(OLD, new)
+
+
+def test_hash_outside_of_sums_is_not_harmless():
+    old = OLD + f"_commit={A[:40]}\nsource+=('git+https://x#commit={A[:40]}')\n"
+    assert not is_harmless(old, old.replace(f"_commit={A[:40]}", f"_commit={B[:40]}"))
+    assert not is_harmless(old, old.replace(f"#commit={A[:40]}", f"#commit={B[:40]}"))
+
+
+def test_placeholders_cannot_be_faked():
+    with pytest.raises(Error, match="NUL"):
+        is_harmless(OLD, OLD.replace(A, "\x0064\0"))

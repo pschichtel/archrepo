@@ -17,6 +17,7 @@ from .publish import publish
 from .run import build_all
 from .sign import Signer
 from .storage import LocalStorage, Storage
+from .update import update
 from .util import Error
 
 
@@ -123,6 +124,21 @@ def local_run(config: Config, storage: Storage, args: argparse.Namespace) -> int
     return 1 if missing else 0
 
 
+def update_recipes(config: Config, _: Storage, args: argparse.Namespace) -> int:
+    def report(name: str, reason: str) -> None:
+        reason = " ".join(reason.split())
+        if os.environ.get("GITHUB_ACTIONS"):
+            reason = reason.replace("%", "%25")
+            print(f"::notice title={name} was not updated automatically::{reason}", flush=True)
+        else:
+            print(f"{name}: not updated, {reason}", flush=True)
+
+    updates = update(config, args.names, args.dry_run, lambda recipes: generate_srcinfo(config, recipes), report)
+    if not updates:
+        print("no updates")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="archrepo", description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent,
@@ -142,6 +158,11 @@ def main() -> int:
     command = local("run", local_run, "build everything that changed and update the local repository")
     command.add_argument("--jobs", type=int, default=1, help="parallel builds")
     command.add_argument("--sign-key", help="key from your keyring (default: $SIGNING_KEY or unsigned)")
+
+    command = commands.add_parser("update", help="commit recipe updates that need no review")
+    command.add_argument("names", nargs="*", metavar="package")
+    command.add_argument("--dry-run", action="store_true", help="only show what would be updated")
+    command.set_defaults(function=update_recipes, storage=LocalStorage)
 
     command = commands.add_parser("github-plan", help="used by the workflows")
     command.add_argument("--retry-failed", action="store_true")

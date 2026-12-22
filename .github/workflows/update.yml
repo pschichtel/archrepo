@@ -1,0 +1,54 @@
+name: Update recipes
+
+on:
+  schedule:
+    # Not at the full hour, when GitHub is busiest. Runs before Renovate's first one of the day.
+    - cron: "17 7-22 * * *"
+      timezone: Europe/Berlin
+  workflow_dispatch:
+
+permissions:
+  contents: write # push to master
+  actions: write # start the build
+
+concurrency:
+  group: update
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: pip install --quiet PyYAML
+      # Without a token, because this evaluates PKGBUILDs (in a container).
+      - name: Update recipes
+        id: update
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          python -m archrepo update
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      # Fails if master moved in the meantime. The next run starts over.
+      - name: Push and start the build
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # shellcheck disable=SC2016
+          git -c credential.helper= \
+            -c credential.helper='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
+            push origin HEAD:refs/heads/master
+          # Pushes with this token do not start workflows by themselves.
+          gh workflow run ci.yml --ref master -f retry_failed=false

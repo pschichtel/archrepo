@@ -1,7 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
-  "schedule": ["* 3-6 * * *"],
+  "timezone": "Europe/Berlin",
+  "schedule": ["* 8-11 * * *"],
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
   "git-submodules": {

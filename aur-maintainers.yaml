@@ -1,0 +1,27 @@
+# AUR account maintaining each package. Automatic updates stop when it changes.
+# To accept a new maintainer, change the name here.
+apachedirectorystudio: SanskritFritz
+async-profiler: incubos
+balena-etcher: zhullyb
+can-utils: pschichtel
+ceph: pbazaah
+conan: tiziodcaio
+docker-credential-secretservice: bertptrs
+droidcam-obs-plugin: galuise
+java25-openjfx: A_Bart
+jdownloader2: C0rn3j
+k0sctl: pschichtel
+kubectl-cnpg: samtoxie
+kubectl-rook-ceph: harmathy
+microsandbox: pschichtel
+pdk: avitacco
+protonup-rs: yochananmarqos
+pv-migrate: fuero
+qtqr: VorpalWay
+scala: isomarcte
+scala-dotty: envolution
+shrinkpdf: thibautmerle
+teams-for-linux: pschichtel
+vim-puppet: hcartiaux
+yay: jguer
+yubico-authenticator: yochananmarqos

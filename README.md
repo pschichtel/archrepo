@@ -67,6 +67,36 @@ A package is built when its **build key** changes: the content of the recipe, it
   manually, or locally use `--retry-failed`. Timeouts and download problems are retried on every run.
 - `-git` packages follow the pinned recipe, not upstream commits.
 
+## Automatic updates
+
+Every hour from 07:17 to 22:17 (Europe/Berlin), the workflow *Update recipes* moves pinned recipes to
+their newest upstream commit, pushes that to `master` and starts the build. It does this only if
+**every** new commit is acceptable:
+
+- **Signed** with a trusted key. Such a commit may change anything.
+- **Or harmless:** same author as the pinned commit, same AUR maintainer as in `aur-maintainers.yaml`,
+  and only the values of `pkgver`, `pkgrel`, `epoch` and the checksums change. Git commit ids in
+  sources (`#commit=`) do not count as checksums.
+
+In both cases, `.SRCINFO` must be exactly what `makepkg --printsrcinfo` generates, and the patches must
+still apply. Anything else is shown as a notice in the workflow run and left to Renovate's pull request.
+The rule cannot tell whether a new upstream release itself is trustworthy.
+
+```sh
+python -m archrepo update --dry-run     # what would be updated, and why not
+python -m archrepo update foo           # commit the update locally
+```
+
+**Trusted keys** are `.asc` (GPG, `gpg --armor --export`) or `.pub` (SSH) files:
+
+- `trusted-keys/` applies to all packages.
+- `packages/foo/trusted-keys/` applies only to `foo`.
+
+Expired keys stop working. If a key is revoked or its owner loses it, delete the file.
+
+**Maintainers** of new packages are recorded by the first update run. If a maintainer changes, unsigned
+updates stop. Have a look at the package, then change the name in `aur-maintainers.yaml`.
+
 ## Running locally
 
 Needs `podman`, `git`, Python 3.14 with PyYAML, and `gpg` for signing. GitHub is not involved.
@@ -87,7 +117,8 @@ SigLevel = Optional TrustAll
 Server = file:///path/to/archrepo/.archrepo/repo/$arch
 ```
 
-If podman does not work rootless, set `ARCHREPO_PODMAN="sudo podman"`. Tests: `python -m pytest`.
+If podman does not work rootless, set `ARCHREPO_PODMAN="sudo podman"`. Tests: `python -m pytest`, needs
+`gpg` and `ssh-keygen`.
 
 ## GitHub setup
 
@@ -95,7 +126,8 @@ If podman does not work rootless, set `ARCHREPO_PODMAN="sudo podman"`. Tests: `p
    `SIGNING_KEY`: an armored private key without passphrase (`gpg --armor --export-secret-keys`).
 2. After the first successful run, serve Pages from the root of the `gh-pages` branch.
 3. Keep immutable releases disabled, files are added to one release continuously.
-4. Install the Renovate app. It opens one pull request per updated package.
+4. Install the Renovate app. It opens one pull request per package that was not updated automatically.
+5. If `master` is protected, allow GitHub Actions to push to it, for automatic updates.
 
 Pull requests only build. Merging publishes the packages built in the pull request without
 building them again. Builds from forks are never reused. Do not use self-hosted runners for
