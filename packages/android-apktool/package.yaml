@@ -1,0 +1,3 @@
+# Otherwise pacman picks any provider of java-environment=25.
+install: [jdk25-openjdk]
+cache: [gradle]

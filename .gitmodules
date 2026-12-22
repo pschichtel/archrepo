@@ -98,3 +98,11 @@
 	path = packages/vim-puppet/recipe
 	url = https://aur.archlinux.org/vim-puppet.git
 	branch = master
+[submodule "android-apktool"]
+	path = packages/android-apktool/recipe
+	url = https://aur.archlinux.org/android-apktool.git
+	branch = master
+[submodule "remmina-plugin-rdesktop"]
+	path = packages/remmina-plugin-rdesktop/recipe
+	url = https://aur.archlinux.org/remmina-plugin-rdesktop.git
+	branch = master

@@ -1,5 +1,6 @@
 # AUR account maintaining each package. Automatic updates stop when it changes.
 # To accept a new maintainer, change the name here.
+android-apktool: Muflone
 apachedirectorystudio: SanskritFritz
 async-profiler: incubos
 balena-etcher: zhullyb
@@ -18,6 +19,7 @@ pdk: avitacco
 protonup-rs: yochananmarqos
 pv-migrate: fuero
 qtqr: VorpalWay
+remmina-plugin-rdesktop: Muflone
 scala: isomarcte
 scala-dotty: envolution
 shrinkpdf: thibautmerle
