@@ -20,7 +20,7 @@ from pathlib import Path
 import yaml
 
 from .config import Config, load_package_config, package_names
-from .recipe import Recipe, Srcinfo, prepare
+from .recipe import Recipe, Srcinfo, copy_recipe, prepare
 from .util import Error, run
 
 AUR = "https://aur.archlinux.org"
@@ -291,8 +291,7 @@ def _check_recipe(config: Config, name: str, recipe: Path, generate: Callable) -
     work = config.work / "update" / name
     try:
         # A copy without git's files, they are none of the PKGBUILD's business.
-        shutil.rmtree(work, ignore_errors=True)
-        shutil.copytree(recipe, work, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+        copy_recipe(recipe, work)
         settings = load_package_config(config.root / "packages" / name)
         generated = generate([Recipe(name, settings, work, "", None)])[name]
         if generated.encode() != path.read_bytes():

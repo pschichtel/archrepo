@@ -104,6 +104,24 @@ def _apply_rebuild(pkgbuild: Path, rebuild: int) -> None:
     pkgbuild.write_text(text)
 
 
+def copy_recipe(recipe: Path, dest: Path) -> None:
+    """Copy the files known to git or not ignored, so leftovers of manual builds are not picked up."""
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    listed = run(["git", "-C", str(recipe), "ls-files", "-z", "--cached", "--others", "--exclude-standard"])
+    for relative in sorted(set(filter(None, listed.split("\0")))):
+        source, target = recipe / relative, dest / relative
+        if not os.path.lexists(source):
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if source.is_symlink():
+            # Without metadata, reading that of links fails on some shared file systems.
+            target.symlink_to(os.readlink(source))
+        else:
+            shutil.copy2(source, target)
+
+
 def prepare(config: Config, name: str, dest: Path) -> Recipe:
     """Create the final recipe for a package in dest."""
     source = config.root / "packages" / name
@@ -112,18 +130,7 @@ def prepare(config: Config, name: str, dest: Path) -> Recipe:
     if not (recipe / "PKGBUILD").exists():
         raise Error(f"{name}: recipe/PKGBUILD is missing (submodule? run: git submodule update --init)")
 
-    if dest.exists():
-        shutil.rmtree(dest)
-    dest.mkdir(parents=True)
-    # Only files known to git or not ignored, so leftovers of manual builds are not picked up.
-    listed = run(["git", "-C", str(recipe), "ls-files", "-z", "--cached", "--others", "--exclude-standard"])
-    for relative in sorted(set(filter(None, listed.split("\0")))):
-        if not os.path.lexists(recipe / relative):
-            continue
-        target = dest / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(recipe / relative, target, follow_symlinks=False)
-
+    copy_recipe(recipe, dest)
     patches = sorted((source / "patches").glob("*.patch"))
     # Without the ceiling, git would find the surrounding repository and skip the files.
     env = os.environ | {"GIT_CEILING_DIRECTORIES": str(dest.resolve().parent)}

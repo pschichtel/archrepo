@@ -1,3 +1,6 @@
+import os
+import shutil
+
 import pytest
 
 from archrepo.build import asset_name, makepkg_conf, source_name
@@ -49,6 +52,20 @@ def test_patches_are_applied_in_the_copy_only(repo):
     assert "options=(!lto)" in (prepared.path / "PKGBUILD").read_text()
     assert "options" not in (recipe / "PKGBUILD").read_text()
     assert prepared.key != original
+
+
+def test_links_are_copied_without_metadata(repo, monkeypatch):
+    recipe = repo.add("foo")
+    (recipe / "link").symlink_to("../missing")
+    copystat = shutil.copystat
+
+    def fail_for_links(src, dst, *, follow_symlinks=True):
+        assert not os.path.islink(src)
+        copystat(src, dst, follow_symlinks=follow_symlinks)
+
+    monkeypatch.setattr(shutil, "copystat", fail_for_links)
+    prepared = prepare(repo.config, "foo", repo.config.work / "r" / "foo")
+    assert os.readlink(prepared.path / "link") == "../missing"
 
 
 def test_broken_patch_is_an_error(repo):
