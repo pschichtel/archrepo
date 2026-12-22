@@ -12,6 +12,7 @@
     {
       "description": "PKGBUILDs are code: one PR per package, reviewed by a human",
       "matchManagers": ["git-submodules"],
+      "groupName": null,
       "automerge": false,
       "separateMajorMinor": false,
       "commitMessageTopic": "{{{depName}}}"
