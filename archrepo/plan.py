@@ -1,5 +1,6 @@
 """Decides what has to be built, and in which order."""
 
+import hashlib
 import json
 import shutil
 import tarfile
@@ -9,7 +10,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from .config import Config, package_names
+from .config import Config, PackageConfig, package_names
 from .recipe import Recipe, Srcinfo, dep_name, prepare
 from .state import State
 from .util import Error
@@ -31,6 +32,7 @@ class Item:
     deps: list[str] = field(default_factory=list)  # in-repo packages needed for the build
     level: int = 0
     error: str = ""  # known problem, the build is going to fail immediately
+    setup: str = ""  # see setup_hash
 
 
 @dataclass
@@ -48,6 +50,19 @@ class Plan:
 
     def with_status(self, status: str) -> list[Item]:
         return [i for i in self.items.values() if i.status == status]
+
+
+def setup_hash(config: Config, settings: PackageConfig) -> str:
+    """Identifies how a package is built. Failures are worth a retry when this changes.
+
+    Unlike the build key it does not cause rebuilds of packages which did build.
+    """
+    digest = hashlib.sha256()
+    for module in ("build.py", "container.py"):
+        digest.update((Path(__file__).parent / module).read_bytes())
+    common = [config.image, config.mirror, config.maven_mirror]
+    digest.update(json.dumps([common, asdict(settings)], sort_keys=True).encode())
+    return digest.hexdigest()[:20]
 
 
 def build_closures(infos: dict[str, Srcinfo], checks: dict[str, bool]) -> dict[str, list[str]]:
@@ -173,15 +188,17 @@ def create_plan(
     items = {}
     for name in sorted(wanted):
         recipe, published, failed = recipes[name], state.packages.get(name), state.failed.get(name)
+        setup = setup_hash(config, recipe.config)
+        failed_before = failed and (failed.key, failed.setup) == (recipe.key, setup)
         if published and published.key == recipe.key:
             status = PUBLISHED
         elif has_build(name, recipe.key):
             status = REUSABLE
-        elif failed and failed.key == recipe.key and not retry_failed and name not in (selected or []):
+        elif failed_before and not retry_failed and name not in (selected or []):
             status = FAILED
         else:
             status = BUILD
-        items[name] = Item(name, recipe.key, status, recipe.srcinfo, closures[name])
+        items[name] = Item(name, recipe.key, status, recipe.srcinfo, closures[name], setup=setup)
         if status == BUILD and published:
             version = infos[name].version
             if any(f.version == version for f in published.files):

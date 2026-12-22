@@ -22,7 +22,7 @@ def published(repo, *names, state=None):
 
 def failed(repo, name):
     item = plan(repo).items[name]
-    return State(failed={name: Build(name, item.key, item.srcinfo, [])})
+    return State(failed={name: Build(name, item.key, item.srcinfo, [], item.setup)})
 
 
 def test_levels_follow_dependencies(repo):
@@ -92,6 +92,17 @@ def test_failed_builds_are_only_retried_on_request_or_change(repo):
     assert plan(repo, state, selected=["foo"]).items["foo"].status == BUILD
     (recipe / "fix").touch()
     assert plan(repo, state).items["foo"].status == BUILD
+
+
+def test_failed_builds_are_retried_when_the_setup_changes(repo):
+    recipe = repo.add("foo")
+    state = failed(repo, "foo")
+    (recipe.parent / "package.yaml").write_text("cache: [gradle]")
+    assert plan(repo, state).items["foo"].status == BUILD
+    # Packages that did build are not affected.
+    assert plan(repo, published(repo, "foo")).items["foo"].status == PUBLISHED
+    (recipe.parent / "package.yaml").write_text("cache: [go]")
+    assert plan(repo, published(repo, "foo")).items["foo"].status == PUBLISHED
 
 
 def test_dependency_that_failed_before(repo):

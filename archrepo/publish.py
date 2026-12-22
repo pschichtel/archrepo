@@ -102,14 +102,14 @@ def publish(config: Config, plan: Plan, storage: Storage, signer: Signer | None)
             if build is None:
                 missing.append(item.name)
                 if storage.has_failure(item.name, item.key):
-                    state.failed[item.name] = Build(item.name, item.key, item.srcinfo, [])
+                    state.failed[item.name] = Build(item.name, item.key, item.srcinfo, [], item.setup)
                 continue
             try:
                 check_filenames(build, state)
             except BuildFailed as e:
                 print(f"{item.name}: {e}")
                 missing.append(item.name)
-                state.failed[item.name] = Build(item.name, item.key, item.srcinfo, [])
+                state.failed[item.name] = Build(item.name, item.key, item.srcinfo, [], item.setup)
                 continue
             for file in build.files:
                 path = staging / file.filename

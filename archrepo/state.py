@@ -21,6 +21,7 @@ class Build:
     key: str
     srcinfo: str
     files: list[PackageFile]
+    setup: str = ""  # only for failures, see plan.setup_hash
 
     @staticmethod
     def from_dict(data: dict) -> "Build":

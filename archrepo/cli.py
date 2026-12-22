@@ -42,6 +42,9 @@ def make_plan(config: Config, storage: Storage, names: list[str], retry_failed: 
 def github_plan(config: Config, storage: Storage, args: argparse.Namespace) -> int:
     """Write the plan as an artifact and the job matrices as outputs."""
     plan = make_plan(config, storage, [], args.retry_failed)
+    for item in plan.with_status(FAILED):
+        print(f"::warning title={item.name} is not up to date::It failed to build before and nothing "
+              "changed since. Start the workflow manually to retry.")
     outputs = {}
     levels: list[list[dict]] = [[] for _ in range(MAX_LEVELS)]
     for item in plan.with_status(BUILD):

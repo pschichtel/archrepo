@@ -63,7 +63,7 @@ A package is built when its **build key** changes: the content of the recipe, it
 
 - Published files never change. If a recipe changes without a new version, increase `rebuild`.
 - Packages are not rebuilt when a dependency changes. Increase `rebuild` if they need to be.
-- A failed build is not repeated until its key changes. To retry it anyway, start the workflow
+- A failed build is not repeated until its key, its settings or the build tool change. To retry it anyway, start the workflow
   manually, or locally use `--retry-failed`. Timeouts and download problems are retried on every run.
 - `-git` packages follow the pinned recipe, not upstream commits.
 
