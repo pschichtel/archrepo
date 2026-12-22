@@ -1,3 +1,19 @@
 {
-  "$schema": "https://docs.renovatebot.com/renovate-schema.json"
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "schedule": ["* 3-6 * * *"],
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 0,
+  "git-submodules": {
+    "enabled": true
+  },
+  "packageRules": [
+    {
+      "description": "PKGBUILDs are code: one PR per package, reviewed by a human",
+      "matchManagers": ["git-submodules"],
+      "automerge": false,
+      "separateMajorMinor": false,
+      "commitMessageTopic": "{{{depName}}}"
+    }
+  ]
 }

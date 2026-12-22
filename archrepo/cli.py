@@ -1,0 +1,163 @@
+"""Builds a pacman repository. The github-* commands are the steps of the workflows."""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+from .build import build, generate_srcinfo
+from .config import Config, load_config, load_package_config
+from .github import GitHubStorage
+from .plan import BUILD, FAILED, MAX_LEVELS, PUBLISHED, REUSABLE, Plan, create_plan, official_packages
+from .publish import publish
+from .run import build_all
+from .sign import Signer
+from .storage import LocalStorage, Storage
+from .util import Error
+
+
+def make_plan(config: Config, storage: Storage, names: list[str], retry_failed: bool) -> Plan:
+    plan = create_plan(
+        config,
+        storage.load_state(),
+        storage.has_build,
+        lambda recipes: generate_srcinfo(config, recipes),
+        lambda: official_packages(config),
+        names,
+        retry_failed,
+    )
+    reasons = {PUBLISHED: "up to date", REUSABLE: "already built", FAILED: "failed before, unchanged"}
+    for item in plan.items.values():
+        reason = item.error and f"cannot be built: {item.error}" or reasons.get(item.status, "changed")
+        print(f"{item.name}: {item.status} ({reason})", flush=True)
+    for name in plan.removed:
+        print(f"{name}: to be removed")
+    return plan
+
+
+def github_plan(config: Config, storage: Storage, args: argparse.Namespace) -> int:
+    """Write the plan as an artifact and the job matrices as outputs."""
+    plan = make_plan(config, storage, [], args.retry_failed)
+    outputs = {}
+    levels: list[list[dict]] = [[] for _ in range(MAX_LEVELS)]
+    for item in plan.with_status(BUILD):
+        if item.level >= MAX_LEVELS:
+            raise Error(f"{item.name}: more than {MAX_LEVELS} levels of dependencies are not supported")
+        settings = load_package_config(config.root / "packages" / item.name)
+        levels[item.level].append({
+            "name": item.name, "key": item.key,
+            "runner": settings.runner, "free_disk": settings.free_disk,
+        })
+    for number, entries in enumerate(levels):
+        if len(entries) > 256:
+            raise Error("GitHub supports at most 256 builds per level")
+        outputs[f"level{number}"] = json.dumps(entries)
+    outputs["publish"] = json.dumps(
+        bool(plan.with_status(BUILD) or plan.with_status(REUSABLE) or plan.removed)
+    )
+    target = config.work / "plan"
+    shutil.rmtree(target, ignore_errors=True)
+    target.mkdir(parents=True)
+    (target / "plan.json").write_text(plan.dumps())
+    for item in plan.with_status(BUILD):
+        # As archives, because artifacts lose permissions and links.
+        with tarfile.open(target / f"{item.name}.tar", "w") as tar:
+            tar.add(config.work / "recipes" / item.name, ".")
+    with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+        f.writelines(f"{key}={value}\n" for key, value in outputs.items())
+    return 0
+
+
+def github_build(config: Config, storage: Storage, args: argparse.Namespace) -> int:
+    source = config.work / "plan"
+    plan = Plan.loads((source / "plan.json").read_text())
+    recipe = config.work / "recipes" / args.name
+    shutil.rmtree(recipe, ignore_errors=True)
+    recipe.mkdir(parents=True)
+    with tarfile.open(source / f"{args.name}.tar") as tar:
+        tar.extractall(recipe, filter="tar")
+    settings = load_package_config(config.root / "packages" / args.name)
+    build(config, settings, plan.items[args.name], plan, storage.load_state(), storage, recipe)
+    return 0
+
+
+def github_publish(config: Config, storage: Storage, _: argparse.Namespace) -> int:
+    signer = Signer.create(None)
+    if signer is None:
+        raise Error("SIGNING_KEY is not set")
+    plan = Plan.loads((config.work / "plan" / "plan.json").read_text())
+    with signer:
+        if missing := publish(config, plan, storage, signer):
+            print(f"not published: {', '.join(missing)}", file=sys.stderr)
+    return 0  # failed builds already mark the run as failed
+
+
+def local_plan(config: Config, storage: Storage, args: argparse.Namespace) -> int:
+    make_plan(config, storage, args.names, args.retry_failed)
+    return 0
+
+
+def local_build(config: Config, storage: Storage, args: argparse.Namespace) -> int:
+    plan = make_plan(config, storage, args.names, args.retry_failed)
+    return 1 if build_all(config, plan, storage.load_state(), storage, args.jobs) else 0
+
+
+def local_run(config: Config, storage: Storage, args: argparse.Namespace) -> int:
+    plan = make_plan(config, storage, args.names, args.retry_failed)
+    build_all(config, plan, storage.load_state(), storage, args.jobs)
+    if signer := Signer.create(args.sign_key):
+        with signer:
+            missing = publish(config, plan, storage, signer)
+    else:
+        missing = publish(config, plan, storage, None)
+    missing += [i.name for i in plan.with_status(FAILED)]
+    if missing:
+        print(f"failed: {', '.join(sorted(missing))}", file=sys.stderr)
+    return 1 if missing else 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="archrepo", description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent,
+                        help="directory with config.yaml and packages/")
+    commands = parser.add_subparsers(required=True, metavar="command")
+
+    def local(name: str, function, description: str, required: bool = False) -> argparse.ArgumentParser:
+        command = commands.add_parser(name, help=description)
+        command.add_argument("names", nargs="+" if required else "*", metavar="package")
+        command.add_argument("--retry-failed", action="store_true", help="also retry unchanged failures")
+        command.set_defaults(function=function, storage=LocalStorage)
+        return command
+
+    local("plan", local_plan, "show what would be built")
+    command = local("build", local_build, "build packages and their dependencies", required=True)
+    command.add_argument("--jobs", type=int, default=1, help="parallel builds")
+    command = local("run", local_run, "build everything that changed and update the local repository")
+    command.add_argument("--jobs", type=int, default=1, help="parallel builds")
+    command.add_argument("--sign-key", help="key from your keyring (default: $SIGNING_KEY or unsigned)")
+
+    command = commands.add_parser("github-plan", help="used by the workflows")
+    command.add_argument("--retry-failed", action="store_true")
+    command.set_defaults(function=github_plan, storage=GitHubStorage)
+    command = commands.add_parser("github-build", help="used by the workflows")
+    command.add_argument("name")
+    command.set_defaults(function=github_build, storage=GitHubStorage)
+    command = commands.add_parser("github-publish", help="used by the workflows")
+    command.set_defaults(function=github_publish, storage=GitHubStorage)
+
+    args = parser.parse_args()
+    if getattr(args, "jobs", 1) < 1:
+        parser.error("--jobs must be at least 1")
+    try:
+        config = load_config(args.root.resolve())
+        return args.function(config, args.storage(config), args)
+    except (Error, subprocess.CalledProcessError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("interrupted", file=sys.stderr)
+        return 130

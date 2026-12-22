@@ -1,0 +1,16 @@
+[submodule "k0sctl"]
+	path = packages/k0sctl/recipe
+	url = https://aur.archlinux.org/k0sctl.git
+	branch = master
+[submodule "microsandbox"]
+	path = packages/microsandbox/recipe
+	url = https://aur.archlinux.org/microsandbox.git
+	branch = master
+[submodule "java25-openjfx"]
+	path = packages/java25-openjfx/recipe
+	url = https://aur.archlinux.org/java25-openjfx.git
+	branch = master
+[submodule "ceph"]
+	path = packages/ceph/recipe
+	url = https://aur.archlinux.org/ceph.git
+	branch = master
