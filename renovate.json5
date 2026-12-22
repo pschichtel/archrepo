@@ -1,0 +1,23 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended", "helpers:pinGitHubActionDigests"],
+  // After the first run of the "Update recipes" workflow, which makes most of the PRs unnecessary.
+  timezone: "Europe/Berlin",
+  schedule: ["* 8-11 * * *"],
+  prHourlyLimit: 0,
+  prConcurrentLimit: 0,
+  "git-submodules": {
+    enabled: true,
+  },
+  packageRules: [
+    {
+      description: "PKGBUILDs are code: one PR per package, reviewed by a human",
+      matchManagers: ["git-submodules"],
+      // Overrides group:all of a global configuration.
+      groupName: null,
+      automerge: false,
+      separateMajorMinor: false,
+      commitMessageTopic: "{{{depName}}}",
+    },
+  ],
+}
