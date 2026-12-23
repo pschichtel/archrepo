@@ -33,6 +33,28 @@ jobs:
         id: config
         run: python -m archrepo github-architectures
 
+  # Only informs, it does not fail. The reasons are in the summary of the run and in its annotations.
+  review:
+    name: Why updates need a review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: pip install --quiet PyYAML
+      # With the rules, keys and maintainers of the target branch, not those of the pull request.
+      - name: Check updated recipes
+        run: |
+          merge=$(git rev-parse HEAD)
+          git checkout --quiet --detach HEAD^1
+          python -m archrepo update --dry-run --to "$merge"
+
   # Independent of each other, so slow builds only delay their own architecture.
   packages:
     needs: test

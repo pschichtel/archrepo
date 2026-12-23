@@ -8,8 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from archrepo.cli import _update_summary
 from archrepo.update import (
-    Rejected, check_version, fetch_maintainers, is_harmless, load_maintainers, refresh_maintainers, same_format,
+    Candidate, Rejected, check_version, fetch_maintainers, is_harmless, load_maintainers, refresh_maintainers, same_format,
     update, vercmp,
 )
 from archrepo.util import Error
@@ -80,10 +81,13 @@ class World:
         self.generated += 1
         return {r.name: srcinfo((r.path / "PKGBUILD").read_text()) for r in recipes}
 
-    def update(self, dry_run=False):
+    def report(self, candidate, reason):
+        self.reports[candidate.name] = reason
+
+    def update(self, dry_run=False, to=None):
         self.reports = {}
-        return update(self.repo.config, [], dry_run, self.generate, self.reports.__setitem__,
-                      lambda names: {name: self.maintainers for name in names})
+        return update(self.repo.config, [], dry_run, self.generate, self.report,
+                      lambda names: {name: self.maintainers for name in names}, to)
 
     def git(self, *args):
         return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True,
@@ -188,6 +192,43 @@ def test_dry_run_changes_nothing(world):
     assert [u.version for u in world.update(dry_run=True)] == ["2-1"]
     assert world.git("rev-parse", "HEAD") == before
     assert world.git("status", "--porcelain") == ""
+
+
+def propose(world, commit):
+    """A pull request which updates foo, also accepting other maintainers and keys."""
+    recipe = world.root / "packages/foo/recipe"
+    for args in (("fetch", "-q"), ("checkout", "-q", commit)):
+        subprocess.run(["git", "-C", str(recipe), *args], check=True, capture_output=True)
+    (world.root / "aur-maintainers.yaml").write_text("foo: [mallory]\n")
+    world.git("commit", "-qam", "proposal")
+    proposal = world.git("rev-parse", "HEAD")
+    world.git("reset", "-q", "--hard", "HEAD^")
+    world.git("submodule", "-q", "update")
+    return proposal
+
+
+def test_checking_a_pull_request(world):
+    good = propose(world, world.upstream.commit(version="2"))
+    bad = propose(world, world.upstream.commit(version="3", package="bad"))
+    world.upstream.commit(version="4")  # not part of any
+    (done,) = world.update(dry_run=True, to=good)
+    assert done.version == "2-1"
+    assert world.update(dry_run=True, to=bad) == []
+    assert "more than versions and hashes" in world.reports["foo"]
+    assert world.update(dry_run=True, to="HEAD") == [] and world.reports == {}
+    world.maintainers = ["mallory"]
+    assert world.update(dry_run=True, to=good) == []
+    assert "changed from alice, bob, carol to mallory" in world.reports["foo"]
+    assert world.git("status", "--porcelain") == ""
+    with pytest.raises(Error, match="only be checked"):
+        world.update(to=good)
+
+
+def test_summary_escapes_names_from_outside():
+    candidate = Candidate("foo", "packages/foo/recipe", "https://aur.archlinux.org/foo.git", "1", "2")
+    text = _update_summary([(candidate, "was made by <img src=x> instead of [a](b)")])
+    assert "<img" not in text and "&lt;img src=x&gt;" in text
+    assert "https://aur.archlinux.org/cgit/aur.git/diff/?h=foo&amp;id=2&amp;id2=1" in text
 
 
 def test_works_in_a_fresh_clone(world):
@@ -376,7 +417,7 @@ def test_maintainers_unavailable(world):
     def fail(names):
         raise Error("AUR is down")
 
-    assert update(world.repo.config, [], False, world.generate, world.reports.__setitem__, fail) == []
+    assert update(world.repo.config, [], False, world.generate, world.report, fail) == []
     assert world.reports["foo"] == "AUR is down"
 
 

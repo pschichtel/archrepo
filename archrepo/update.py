@@ -15,7 +15,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
@@ -57,12 +57,25 @@ class Candidate:
     def from_aur(self) -> bool:
         return self.url.startswith(f"{AUR}/")
 
+    @property
+    def changes(self) -> str:
+        """Web page with the changes between the two commits."""
+        url = self.url.removesuffix("/").removesuffix(".git")
+        if self.from_aur:
+            branch = urllib.parse.quote(url.rpartition("/")[2])
+            return f"{AUR}/cgit/aur.git/diff/?h={branch}&id={self.head}&id2={self.pin}"
+        return f"{url}/-/compare/{self.pin}...{self.head}"
+
 
 @dataclass
 class Update:
-    name: str
+    candidate: Candidate
     version: str
     commits: list[tuple[str, str]]  # commit and why it was accepted
+
+    @property
+    def name(self) -> str:
+        return self.candidate.name
 
 
 def git(directory: Path, *args: str) -> str:
@@ -324,6 +337,16 @@ def maintainers_changed(old: list[str], new: list[str]) -> bool:
 # Finding and applying updates
 
 
+def _pins(config: Config, commit: str) -> dict[str, str]:
+    """The commits of all submodules by path."""
+    pins = {}
+    for entry in filter(None, git(config.root, "ls-tree", "-r", "-z", commit, "packages/").split("\0")):
+        info, _, path = entry.partition("\t")
+        if info.startswith("160000 "):
+            pins[path] = info.split()[2]
+    return pins
+
+
 def submodules(config: Config, names: list[str]) -> list[Candidate]:
     """The pinned recipes, with the branch name in place of its commit."""
     if not (config.root / ".gitmodules").exists():
@@ -334,11 +357,7 @@ def submodules(config: Config, names: list[str]) -> list[Candidate]:
         if key.startswith("submodule."):
             name, _, field = key.removeprefix("submodule.").rpartition(".")
             settings.setdefault(name, {})[field] = value
-    pins = {}
-    for entry in filter(None, git(config.root, "ls-tree", "-r", "-z", "HEAD", "packages/").split("\0")):
-        info, _, path = entry.partition("\t")
-        if info.startswith("160000 "):
-            pins[path] = info.split()[2]
+    pins = _pins(config, "HEAD")
     result = []
     for name in names:
         path = f"packages/{name}/recipe"
@@ -357,7 +376,22 @@ def _find_head(module: Candidate) -> Candidate | Error:
         return Error("timed out")
     except Error as e:
         return e
-    return Candidate(module.name, module.path, module.url, module.pin, out.split()[0])
+    return replace(module, head=out.split()[0])
+
+
+def _find_heads_in(config: Config, modules: list[Candidate], commit: str) -> list[Candidate]:
+    """Take the new commits from another commit of this repository, such as a pull request."""
+    pins = _pins(config, commit)
+    return [replace(module, head=pins.get(module.path, module.pin)) for module in modules]
+
+
+def _fetch(repo: Path, commit: str) -> None:
+    fetch = ["fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "origin"]
+    try:
+        git(repo, *fetch, commit)
+    except Error:  # servers may refuse commits which are not the newest one anymore
+        git(repo, *fetch)
+        git(repo, "cat-file", "-e", f"{commit}^{{commit}}")
 
 
 def _check_out(config: Config, module: Candidate) -> Path:
@@ -426,20 +460,31 @@ def update(
     names: list[str],
     dry_run: bool,
     generate: Callable[[list[Recipe]], dict[str, str]],
-    report: Callable[[str, str], None],
+    report: Callable[[Candidate, str], None],
     get_maintainers: Callable[[dict[str, str]], dict[str, list[str] | None]] = fetch_maintainers,
+    to: str | None = None,
 ) -> list[Update]:
-    """Commit all acceptable updates. Calls report(package, reason) for those that are not."""
+    """Commit all acceptable updates. Calls report(candidate, reason) for those that are not.
+
+    With `to`, the updates are those made by that commit of this repository. They are judged by the rules
+    of the checked out one, so a pull request cannot change these.
+    """
+    if to and not dry_run:
+        raise Error("updates of another commit can only be checked, not applied")
     known = package_names(config)
     if unknown := set(names) - set(known):
         raise Error(f"unknown packages: {', '.join(sorted(unknown))}")
     modules = submodules(config, names or known)
-    with ThreadPoolExecutor(4) as executor:
-        heads = list(executor.map(_find_head, modules))
+    heads: list[Candidate] | list[Candidate | Error]
+    if to:
+        heads = _find_heads_in(config, modules, to)
+    else:
+        with ThreadPoolExecutor(4) as executor:
+            heads = list(executor.map(_find_head, modules))
     candidates = []
     for module, head in zip(modules, heads):
         if isinstance(head, Error):
-            report(module.name, f"cannot check for updates: {head}")
+            report(module, f"cannot check for updates: {head}")
         elif head.head != head.pin:
             candidates.append(head)
 
@@ -491,11 +536,11 @@ def update(
                     raise Rejected(f"the AUR maintainers changed from {', '.join(maintainers[name])} "
                                    f"to {', '.join(accounts)}")
             repo = _check_out(config, candidate)
-            git(repo, "fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "origin", candidate.head)
+            _fetch(repo, candidate.head)
             commits = _check_commits(config, candidate, repo)
             git(repo, "checkout", "--quiet", "--detach", candidate.head)
             version = _check_recipe(config, name, repo, generate)
-            result = Update(name, version, commits)
+            result = Update(candidate, version, commits)
             if not dry_run:
                 git(config.root, "add", "--", candidate.path)
                 git(config.root, "commit", "--quiet", "-m", _message(result), "--", candidate.path)
@@ -505,7 +550,7 @@ def update(
             for commit, reason in commits:
                 print(f"  {commit[:12]}: {reason}", flush=True)
         except Error as e:
-            report(name, str(e))
+            report(candidate, str(e))
         finally:
             if repo and (dry_run or not accepted):
                 git(repo, "checkout", "--quiet", "--detach", "--force", candidate.pin)

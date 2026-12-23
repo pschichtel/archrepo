@@ -103,6 +103,9 @@ python -m archrepo update --dry-run     # what would be updated, and why not
 python -m archrepo update foo           # commit the update locally
 ```
 
+The summary of each *Update recipes* run lists all updates and why they were not made. Pull requests have the
+same list in the summary of their *Packages* run. It uses the rules, keys and maintainers of `master`.
+
 **Trusted keys** are `.asc` (GPG, `gpg --armor --export`) or `.pub` (SSH) files:
 
 - `trusted-keys/` applies to all packages.

@@ -1,6 +1,7 @@
 """Builds a pacman repository. The github-* commands are the steps of the workflows."""
 
 import argparse
+import html
 import json
 import os
 import shutil
@@ -17,7 +18,7 @@ from .publish import publish
 from .run import build_all
 from .sign import Signer
 from .storage import LocalStorage, Storage
-from .update import refresh_maintainers, update
+from .update import Candidate, refresh_maintainers, update
 from .util import Error, run
 
 
@@ -152,18 +153,39 @@ def local_run(config: Config, storage: Storage, args: argparse.Namespace) -> int
 
 
 def update_recipes(config: Config, _: Storage, args: argparse.Namespace) -> int:
-    def report(name: str, reason: str) -> None:
-        reason = " ".join(reason.split())
-        if os.environ.get("GITHUB_ACTIONS"):
-            reason = reason.replace("%", "%25")
-            print(f"::notice title={name} was not updated automatically::{reason}", flush=True)
-        else:
-            print(f"{name}: not updated, {reason}", flush=True)
+    rows = []
 
-    updates = update(config, args.names, args.dry_run, lambda recipes: generate_srcinfo(config, recipes), report)
-    if not updates:
+    def report(candidate: Candidate, reason: str) -> None:
+        reason = " ".join(reason.split())
+        rows.append((candidate, reason))
+        if os.environ.get("GITHUB_ACTIONS"):
+            # The name is repeated because logs do not contain the title.
+            text = f"{candidate.name}: {reason}".replace("%", "%25")
+            print(f"::notice title={candidate.name} needs a review::{text}", flush=True)
+        else:
+            print(f"{candidate.name}: not updated, {reason}", flush=True)
+
+    updates = update(config, args.names, args.dry_run, lambda recipes: generate_srcinfo(config, recipes), report,
+                     to=args.to)
+    if not updates and not rows:
         print("no updates")
+    if path := os.environ.get("GITHUB_STEP_SUMMARY"):
+        verb = "Can be updated automatically" if args.dry_run else "Updated"
+        rows += [(update.candidate, f"{verb} to {update.version}") for update in updates]
+        with open(path, "a") as file:
+            file.write(_update_summary(rows))
     return 0
+
+
+def _update_summary(rows: list[tuple[Candidate, str]]) -> str:
+    if not rows:
+        return "No recipe updates.\n"
+    # HTML, because reasons contain names chosen by others, which could contain Markdown.
+    lines = ["<table>", "<tr><th>Package</th><th>Result</th><th>Recipe</th></tr>"]
+    for candidate, result in sorted(rows, key=lambda row: row[0].name):
+        link = f'<a href="{html.escape(candidate.changes)}">changes</a>'
+        lines.append(f"<tr><td>{html.escape(candidate.name)}</td><td>{html.escape(result)}</td><td>{link}</td></tr>")
+    return "\n".join([*lines, "</table>", ""])
 
 
 def update_maintainers(config: Config, _: Storage, args: argparse.Namespace) -> int:
@@ -201,6 +223,8 @@ def main() -> int:
     command = commands.add_parser("update", help="commit recipe updates that need no review")
     command.add_argument("names", nargs="*", metavar="package")
     command.add_argument("--dry-run", action="store_true", help="only show what would be updated")
+    command.add_argument("--to", metavar="commit",
+                         help="check the recipes of this commit, e.g. of a pull request (needs --dry-run)")
     command.set_defaults(function=update_recipes, storage=LocalStorage)
 
     command = commands.add_parser("maintainers", help="accept the current AUR maintainers (used by Renovate)")
