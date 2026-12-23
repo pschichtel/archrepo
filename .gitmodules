@@ -126,3 +126,7 @@
 	path = packages/telepresence2/recipe
 	url = https://aur.archlinux.org/telepresence2.git
 	branch = master
+[submodule "kopia"]
+	path = packages/kopia/recipe
+	url = https://aur.archlinux.org/kopia.git
+	branch = master
