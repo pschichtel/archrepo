@@ -1,7 +1,7 @@
 """Storage on GitHub: artifacts for builds and caches, a release for packages, Pages for the rest.
 
 Artifacts can only be uploaded by actions/upload-artifact. Everything meant for upload is put
-into .archrepo/upload/{build,failure,cache}, which the workflow turns into artifacts.
+into .archrepo/<arch>/upload/{build,failure,cache}, which the workflow turns into artifacts.
 """
 
 import json
@@ -23,16 +23,21 @@ MAX_ASSET_SIZE = 2 * 1024**3 - 1
 PAGES = "gh-pages"
 
 
-def build_artifact(name: str, key: str) -> str:
-    return f"pkg-{name}-{key}"
+def _artifact(kind: str, arch: str, *parts: str) -> str:
+    # "@" cannot be mistaken for a part of a package name here. x86_64 came first and has no marker.
+    return "-".join([kind if arch == "x86_64" else f"{kind}@{arch}", *parts])
 
 
-def failure_artifact(name: str, key: str) -> str:
-    return f"failed-{name}-{key}"
+def build_artifact(arch: str, name: str, key: str) -> str:
+    return _artifact("pkg", arch, name, key)
 
 
-def cache_artifact(name: str) -> str:
-    return f"cache-{name}"
+def failure_artifact(arch: str, name: str, key: str) -> str:
+    return _artifact("failed", arch, name, key)
+
+
+def cache_artifact(arch: str, name: str) -> str:
+    return _artifact("cache", arch, name)
 
 
 class GitHubStorage(Storage):
@@ -45,6 +50,7 @@ class GitHubStorage(Storage):
         self.upload = config.work / "upload"
         self.pages = config.work / "pages"
         self.pages_loaded = False
+        self.pages_commit = ""  # empty if the branch does not exist yet
 
     # --- API helpers ---
 
@@ -95,6 +101,7 @@ class GitHubStorage(Storage):
             # An unreachable remote has to be an error, not an empty repository.
             if self._git("ls-remote", self._remote, f"refs/heads/{PAGES}").strip():
                 self._git("clone", "-q", "--depth=1", f"--branch={PAGES}", self._remote, str(self.pages))
+                self.pages_commit = self._git("-C", str(self.pages), "rev-parse", "HEAD").strip()
             else:
                 self.pages.mkdir(parents=True)
             self.pages_loaded = True
@@ -102,15 +109,15 @@ class GitHubStorage(Storage):
 
     # --- Storage ---
 
-    def load_state(self) -> State:
-        path = self._load_pages() / self.config.arch / "state.json"
+    def load_state(self, arch: str | None = None) -> State:
+        path = self._load_pages() / (arch or self.config.arch) / "state.json"
         return State.loads(path.read_text()) if path.exists() else State()
 
     def has_build(self, name: str, key: str) -> bool:
-        return bool(self._artifacts(build_artifact(name, key)))
+        return bool(self._artifacts(build_artifact(self.config.arch, name, key)))
 
     def fetch_build(self, name: str, key: str, dest: Path) -> Build | None:
-        artifacts = self._artifacts(build_artifact(name, key))
+        artifacts = self._artifacts(build_artifact(self.config.arch, name, key))
         if not artifacts:
             return None
         self._download(artifacts[0], dest)
@@ -134,11 +141,11 @@ class GitHubStorage(Storage):
         (target / "failed.json").write_text(json.dumps({"name": name, "key": key}))
 
     def has_failure(self, name: str, key: str) -> bool:
-        artifacts = self._artifacts(failure_artifact(name, key))
+        artifacts = self._artifacts(failure_artifact(self.config.arch, name, key))
         return any(a["workflow_run"]["id"] == self.run_id for a in artifacts)
 
     def fetch_cache(self, name: str) -> Path | None:
-        artifacts = self._artifacts(cache_artifact(name))
+        artifacts = self._artifacts(cache_artifact(self.config.arch, name))
         if not artifacts:
             return None
         dest = self.config.work / "restored"
@@ -201,7 +208,7 @@ class GitHubStorage(Storage):
                 if filename in assets:
                     self._api(f"releases/assets/{assets[filename]['id']}", "--method=DELETE")
         for name in state.packages:
-            for artifact in self._artifacts(cache_artifact(name))[1:]:
+            for artifact in self._artifacts(cache_artifact(self.config.arch, name))[1:]:
                 self._api(f"actions/artifacts/{artifact['id']}", "--method=DELETE")
 
     def _push_pages(self, site: Path) -> None:
@@ -218,4 +225,6 @@ class GitHubStorage(Storage):
             "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
             "commit", "-q", "-m", f"Update repository ({time.strftime('%Y-%m-%d %H:%M', time.gmtime())})",
         )
-        self._git(*git, "push", "-q", "--force", self._remote, PAGES)
+        # Never overwrite what somebody else published in the meantime, e.g. another architecture.
+        lease = f"--force-with-lease={PAGES}:{self.pages_commit}"
+        self._git(*git, "push", "-q", lease, self._remote, PAGES)

@@ -29,7 +29,8 @@ def read_build(directory: Path) -> Build:
 
 class Storage(ABC):
     @abstractmethod
-    def load_state(self) -> State: ...
+    def load_state(self, arch: str | None = None) -> State:
+        """What is published for an architecture, by default the selected one."""
 
     @abstractmethod
     def has_build(self, name: str, key: str) -> bool: ...
@@ -79,12 +80,12 @@ class LocalStorage(Storage):
         self.config = config
         self.builds = config.work / "builds"
         self.caches = config.work / "cache"
-        self.site = config.work / "repo"
+        self.site = config.site
         self.packages = self.site / config.arch
         self.failures: set[tuple[str, str]] = set()
 
-    def load_state(self) -> State:
-        path = self.packages / "state.json"
+    def load_state(self, arch: str | None = None) -> State:
+        path = self.site / (arch or self.config.arch) / "state.json"
         return State.loads(path.read_text()) if path.exists() else State()
 
     def has_build(self, name: str, key: str) -> bool:

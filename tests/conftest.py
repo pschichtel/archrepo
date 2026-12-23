@@ -5,6 +5,14 @@ import pytest
 
 from archrepo.config import load_config
 
+CONFIG = """\
+repo: test
+image: none
+packager: me
+architectures:
+  x86_64: {runner: x86, index: "https://x86.example/$repo/$arch", repos: [core, extra]}
+  aarch64: {runner: arm, index: "https://arm.example/$arch/$repo", repos: [core], packages: [foo]}
+"""
 PKGBUILD = "pkgname={name}\npkgver={version}\npkgrel=1\n"
 
 
@@ -15,12 +23,17 @@ class Repo:
         self.root = root
         subprocess.run(["git", "init", "-q", str(root)], check=True)
         (root / ".gitignore").write_text("/.archrepo/\n")
-        (root / "config.yaml").write_text("repo: test\nimage: none\npackager: me\n")
+        (root / "config.yaml").write_text(CONFIG)
         self.srcinfos: dict[str, str] = {}
 
     @property
     def config(self):
-        return load_config(self.root)
+        return load_config(self.root, "x86_64")
+
+    @property
+    def arm(self):
+        """The configuration for aarch64, which only has the package foo."""
+        return load_config(self.root, "aarch64")
 
     def add(self, name: str, *lines: str, version: str = "1", settings: str = "", names=None) -> Path:
         recipe = self.root / "packages" / name / "recipe"

@@ -87,6 +87,7 @@ def makepkg_conf(config: Config, settings: PackageConfig, cpus: int) -> str:
         f"PACKAGER='{config.packager}'",
         f'MAKEFLAGS="-j{cpus}"',
         "PKGDEST=/packages",
+        "PKGEXT=.pkg.tar.zst",  # Arch Linux ARM still uses xz
         f"SRCDEST={CACHE}/sources",
         f"BUILDDIR={tree}",
         "OPTIONS+=(!debug)",
@@ -157,8 +158,8 @@ def collect_deps(item: Item, plan: Plan, state: State, storage: Storage, dest: P
 
 def _prepare(c: Container, config: Config, settings: PackageConfig, cpus: int, deps: Path) -> None:
     c.write("/etc/makepkg.conf.d/zz-archrepo.conf", makepkg_conf(config, settings, cpus))
-    if config.mirror:
-        c.write("/etc/pacman.d/mirrorlist", f"Server = {config.mirror}\n")
+    if mirror := config.architecture.mirror:
+        c.write("/etc/pacman.d/mirrorlist", f"Server = {mirror}\n")
     caches = ("sources", "ccache", "go", "cargo", "gradle", "gradle/init.d", "sbt")
     dirs = ["/build/tree", TREE, *(f"{CACHE}/{name}" for name in caches)]
     c.run('install -d -o builder -g builder "$@"', *dirs)
@@ -254,7 +255,7 @@ def build(
         env["COURSIER_MIRRORS"] = "/build/coursier-mirrors"
     try:
         collect_deps(item, plan, state, storage, work / "deps")
-        with Container(config.image, log) as c:
+        with Container(config.image, config.arch, log) as c:
             c.run(f"install -d -o builder -g builder /build {CACHE}")
             if cache := storage.fetch_cache(item.name):
                 try:
@@ -265,8 +266,9 @@ def build(
             _prepare(c, config, settings, cpus, work / "deps")
             c.put(recipe, "/build/recipe", user="builder")
             _import_keys(c, info)
-            c.run("cd /build/recipe && makepkg --verifysource --noconfirm", user="builder", env=env, tries=2)
-            args = ["--syncdeps", "--noconfirm", "--noprogressbar"]
+            common = ["--noconfirm"] if info.supports(config.arch) else ["--noconfirm", "--ignorearch"]
+            c.run('cd /build/recipe && makepkg --verifysource "$@"', *common, user="builder", env=env, tries=2)
+            args = [*common, "--syncdeps", "--noprogressbar"]
             args.append("--check" if settings.check else "--nocheck")
             if "build-dir" not in settings.cache:
                 args.append("--cleanbuild")
@@ -299,12 +301,12 @@ def build(
 def generate_srcinfo(config: Config, recipes: list[Recipe]) -> dict[str, str]:
     """Evaluate PKGBUILDs whose .SRCINFO is missing or outdated, without network access."""
     result = {}
-    with Container(config.image, network=False) as c:
+    with Container(config.image, config.arch, network=False) as c:
         for recipe in recipes:
             path = f"/tmp/recipes/{recipe.name}"
             c.put(recipe.path, path, user="builder")
             try:
-                result[recipe.name] = c.output(f"cd '{path}' && makepkg --printsrcinfo", user="builder")
+                result[recipe.name] = c.output(f"cd '{path}' && makepkg --ignorearch --printsrcinfo", user="builder")
             except CommandFailed as e:
                 raise Error(f"{recipe.name}: cannot evaluate PKGBUILD: {e}") from e
     return result

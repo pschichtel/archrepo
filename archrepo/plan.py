@@ -10,7 +10,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from .config import Config, PackageConfig, package_names
+from .config import Config, PackageConfig, package_names, selected_packages
 from .recipe import Recipe, Srcinfo, dep_name, prepare
 from .state import State
 from .util import Error
@@ -60,7 +60,7 @@ def setup_hash(config: Config, settings: PackageConfig) -> str:
     digest = hashlib.sha256()
     for module in ("build.py", "container.py"):
         digest.update((Path(__file__).parent / module).read_bytes())
-    common = [config.image, config.mirror, config.maven_mirror]
+    common = [config.image, config.architecture.mirror, config.maven_mirror]
     digest.update(json.dumps([common, asdict(settings)], sort_keys=True).encode())
     return digest.hexdigest()[:20]
 
@@ -116,12 +116,12 @@ def official_packages(config: Config) -> set[str]:
     """Names and provides of all packages in the official repositories."""
     cache = config.work / "index"
     cache.mkdir(parents=True, exist_ok=True)
-    mirror = config.mirror or "https://geo.mirror.pkgbuild.com/$repo/os/$arch"
     names: set[str] = set()
-    for repo in ("core", "extra"):
+    for repo in config.architecture.repos:
         path = cache / f"{repo}.db"
         if not path.exists() or time.time() - path.stat().st_mtime > 24 * 3600:
-            url = mirror.replace("$repo", repo).replace("$arch", config.arch) + f"/{repo}.db"
+            base = config.architecture.index.replace("$repo", repo).replace("$arch", config.arch)
+            url = f"{base}/{repo}.db"
             partial = path.with_suffix(".part")
             try:
                 with urllib.request.urlopen(url, timeout=60) as response, partial.open("wb") as f:
@@ -131,7 +131,8 @@ def official_packages(config: Config) -> set[str]:
             partial.rename(path)
         with tarfile.open(path) as tar:
             for member in tar:
-                if not member.name.endswith("/desc"):
+                # Arch Linux ARM keeps the provides in a separate file.
+                if not member.name.endswith(("/desc", "/depends")):
                     continue
                 section = ""
                 for line in tar.extractfile(member).read().decode().splitlines():
@@ -140,6 +141,22 @@ def official_packages(config: Config) -> set[str]:
                     elif line and section in ("%NAME%", "%PROVIDES%"):
                         names.add(dep_name(line))
     return names
+
+
+def _elsewhere(config: Config, missing: list[str], names: list[str]) -> str:
+    """A hint if missing packages are part of this repository, but not for this architecture."""
+    hints = []
+    for other in sorted(set(package_names(config)) - set(names)):
+        path = config.root / "packages" / other / "recipe" / ".SRCINFO"
+        try:
+            info = Srcinfo.parse(path.read_text(), config.arch)
+        except (Error, OSError):
+            continue
+        if {*info.names, *info.provides} & set(missing):
+            hints.append(other)
+    if not hints:
+        return ""
+    return f" (add {', '.join(hints)} to the packages for {config.arch} in config.yaml?)"
 
 
 def create_plan(
@@ -151,9 +168,11 @@ def create_plan(
     selected: list[str] | None = None,
     retry_failed: bool = False,
 ) -> Plan:
-    names = package_names(config)
-    if unknown := set(selected or []) - set(names):
+    names = selected_packages(config)
+    if unknown := set(selected or []) - set(package_names(config)):
         raise Error(f"unknown packages: {', '.join(sorted(unknown))}")
+    if disabled := set(selected or []) - set(names):
+        raise Error(f"not enabled for {config.arch} in config.yaml: {', '.join(sorted(disabled))}")
 
     recipes = {n: prepare(config, n, config.work / "recipes" / n) for n in names}
     for name, recipe in recipes.items():
@@ -217,6 +236,7 @@ def create_plan(
             if absent := sorted(d for d in deps if d not in available):
                 item.error = item.error or (
                     f"dependencies are neither in this nor in the official repositories: {', '.join(absent)}"
+                    + _elsewhere(config, absent, names)
                 )
             for dep in item.deps:
                 if items[dep].status == FAILED and dep not in state.packages:

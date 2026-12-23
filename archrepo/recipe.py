@@ -23,6 +23,7 @@ def dep_name(dep: str) -> str:
 @dataclass
 class Srcinfo:
     pkgbase: str = ""
+    archs: set[str] = field(default_factory=set)  # of the recipe, split packages can differ
     version: str = ""
     names: list[str] = field(default_factory=list)
     provides: set[str] = field(default_factory=set)
@@ -45,6 +46,8 @@ class Srcinfo:
                 info.pkgbase = value
             elif key == "pkgname":
                 info.names.append(value)
+            elif key == "arch" and not info.names:
+                info.archs.add(value)
             elif key in ("epoch", "pkgver", "pkgrel"):
                 base[key] = value
             elif key == "provides":
@@ -67,6 +70,9 @@ class Srcinfo:
         epoch = f"{base['epoch']}:" if base.get("epoch", "0") != "0" else ""
         info.version = f"{epoch}{base['pkgver']}-{base['pkgrel']}"
         return info
+
+    def supports(self, arch: str) -> bool:
+        return bool(self.archs & {arch, "any"})
 
 
 @dataclass
@@ -127,6 +133,8 @@ def prepare(config: Config, name: str, dest: Path) -> Recipe:
     source = config.root / "packages" / name
     recipe = source / "recipe"
     settings = load_package_config(source)
+    if unknown := set(settings.runner) - set(config.architectures):
+        raise Error(f"{name}: package.yaml: runner for unknown architecture {', '.join(sorted(unknown))}")
     if not (recipe / "PKGBUILD").exists():
         raise Error(f"{name}: recipe/PKGBUILD is missing (submodule? run: git submodule update --init)")
 
@@ -141,6 +149,8 @@ def prepare(config: Config, name: str, dest: Path) -> Recipe:
             raise Error(f"{name}: {patch.name} does not apply: {e}") from e
 
     payload = [_tree_hash(dest), settings.build_settings()]
+    if config.arch != "x86_64":  # the first architecture, its keys existed before there were others
+        payload.append(config.arch)
     key = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:20]
 
     if settings.rebuild:

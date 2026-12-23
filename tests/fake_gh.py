@@ -34,25 +34,26 @@ if args[0] == "api":
         assert "--method=DELETE" in args
         (artifacts / f"{match[1]}.json").unlink()
     elif url.path == "releases":
-        print(json.dumps([[{"tag_name": "x86_64", "id": 1}] if assets.exists() else []]))
-    elif url.path == "releases/1/assets":
-        files = sorted(assets.iterdir())
+        tags = sorted(assets.iterdir()) if assets.exists() else []
+        print(json.dumps([[{"tag_name": t.name, "id": t.name} for t in tags]]))
+    elif match := re.fullmatch(r"releases/([a-z0-9_]+)/assets", url.path):
         print(json.dumps([[
-            {"id": i, "name": f.name, "size": f.stat().st_size, "state": "uploaded"} for i, f in enumerate(files)
+            {"id": i, "name": f.name, "size": f.stat().st_size, "state": "uploaded"}
+            for i, f in enumerate(sorted(assets.glob("*/*"))) if f.parent.name == match[1]
         ]]))
     elif match := re.fullmatch(r"releases/assets/(\d+)", url.path):
         assert "--method=DELETE" in args
-        (root / "deleted").open("a").write(sorted(assets.iterdir())[int(match[1])].name + "\n")
+        (root / "deleted").open("a").write(sorted(assets.glob("*/*"))[int(match[1])].name + "\n")
     else:
         sys.exit(f"unexpected path {path}")
 elif args[:2] == ["release", "create"]:
-    assets.mkdir()
+    (assets / args[2]).mkdir(parents=True)
 elif args[:2] == ["release", "upload"]:
     for file in args[args.index("--clobber") + 1 :]:
         # GitHub's renaming of special characters
-        shutil.copy(file, assets / re.sub(r"[^A-Za-z0-9._-]", ".", Path(file).name))
+        shutil.copy(file, assets / args[2] / re.sub(r"[^A-Za-z0-9._-]", ".", Path(file).name))
 elif args[:2] == ["release", "download"]:
-    for file in assets.iterdir():
+    for file in (assets / args[2]).iterdir():
         if fnmatch.fnmatch(file.name, option("--pattern")):
             shutil.copy(file, option("--dir"))
 else:

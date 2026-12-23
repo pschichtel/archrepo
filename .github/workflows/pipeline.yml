@@ -1,0 +1,141 @@
+name: Pipeline
+
+on:
+  workflow_call:
+    inputs:
+      arch:
+        type: string
+        required: true
+      runner:
+        description: Runner for planning and publishing
+        type: string
+        required: true
+      retry_failed:
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    runs-on: ${{ inputs.runner }}
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+      level0: ${{ steps.plan.outputs.level0 }}
+      level1: ${{ steps.plan.outputs.level1 }}
+      level2: ${{ steps.plan.outputs.level2 }}
+      level3: ${{ steps.plan.outputs.level3 }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The newest commit, because this may have waited for another run. An older one could
+          # otherwise overtake a newer one and publish outdated packages.
+          ref: ${{ github.event_name != 'pull_request' && github.ref || '' }}
+      - name: Determine commit
+        id: commit
+        if: github.event_name != 'pull_request'
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: pip install --quiet PyYAML
+      - name: Determine pinned commits
+        id: pins
+        run: echo "hash=$(git ls-files --stage | grep '^160000' | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .git/modules
+          key: submodules-${{ inputs.arch }}-${{ steps.pins.outputs.hash }}
+          restore-keys: |
+            submodules-${{ inputs.arch }}-
+            submodules-
+      - name: Plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCH: ${{ inputs.arch }}
+          RETRY: ${{ inputs.retry_failed && '--retry-failed' || '' }}
+        # shellcheck disable=SC2086
+        run: python -m archrepo github-plan --arch "$ARCH" $RETRY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plan-${{ inputs.arch }}
+          path: .archrepo/${{ inputs.arch }}/plan
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 7
+
+  # A matrix cannot have dependencies between its own jobs, so there is one per level.
+  level0:
+    needs: plan
+    if: needs.plan.outputs.level0 != '[]'
+    uses: ./.github/workflows/build-level.yml
+    with:
+      arch: ${{ inputs.arch }}
+      ref: ${{ needs.plan.outputs.commit }}
+      packages: ${{ needs.plan.outputs.level0 }}
+
+  level1:
+    needs: [plan, level0]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.level1 != '[]' }}
+    uses: ./.github/workflows/build-level.yml
+    with:
+      arch: ${{ inputs.arch }}
+      ref: ${{ needs.plan.outputs.commit }}
+      packages: ${{ needs.plan.outputs.level1 }}
+
+  level2:
+    needs: [plan, level1]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.level2 != '[]' }}
+    uses: ./.github/workflows/build-level.yml
+    with:
+      arch: ${{ inputs.arch }}
+      ref: ${{ needs.plan.outputs.commit }}
+      packages: ${{ needs.plan.outputs.level2 }}
+
+  level3:
+    needs: [plan, level2]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.level3 != '[]' }}
+    uses: ./.github/workflows/build-level.yml
+    with:
+      arch: ${{ inputs.arch }}
+      ref: ${{ needs.plan.outputs.commit }}
+      packages: ${{ needs.plan.outputs.level3 }}
+
+  publish:
+    needs: [plan, level0, level1, level2, level3]
+    # Also after failed builds: everything else is published and failures are recorded.
+    if: >-
+      ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+      && needs.plan.result == 'success'
+      && needs.plan.outputs.publish == 'true' }}
+    runs-on: ${{ inputs.runner }}
+    environment: repo
+    concurrency: # all architectures share the gh-pages branch
+      group: publish
+    permissions:
+      contents: write # release and gh-pages
+      actions: write # delete outdated caches
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.plan.outputs.commit }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: pip install --quiet PyYAML
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan-${{ inputs.arch }}
+          path: .archrepo/${{ inputs.arch }}/plan
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          ARCH: ${{ inputs.arch }}
+        run: python -m archrepo github-publish --arch "$ARCH"

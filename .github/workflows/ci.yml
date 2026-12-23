@@ -15,14 +15,11 @@ permissions:
   contents: read
   actions: read
 
-concurrency:
-  # One run at a time on master. Skipped runs lose nothing, plans are based on what is published.
-  group: packages-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   test:
     runs-on: ubuntu-latest
+    outputs:
+      architectures: ${{ steps.config.outputs.architectures }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,103 +29,28 @@ jobs:
           python-version: "3.14"
       - run: pip install --quiet PyYAML pytest
       - run: python -m pytest
+      - name: Read architectures
+        id: config
+        run: python -m archrepo github-architectures
 
-  plan:
-    runs-on: ubuntu-latest
-    outputs:
-      level0: ${{ steps.plan.outputs.level0 }}
-      level1: ${{ steps.plan.outputs.level1 }}
-      level2: ${{ steps.plan.outputs.level2 }}
-      level3: ${{ steps.plan.outputs.level3 }}
-      publish: ${{ steps.plan.outputs.publish }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
-      - run: pip install --quiet PyYAML
-      - name: Determine pinned commits
-        id: pins
-        run: echo "hash=$(git ls-files --stage | grep '^160000' | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .git/modules
-          key: submodules-${{ steps.pins.outputs.hash }}
-          restore-keys: submodules-
-      - name: Check out recipes
-        run: git submodule update --init --jobs 8
-      - name: Plan
-        id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RETRY: ${{ inputs.retry_failed && '--retry-failed' || '' }}
-        # shellcheck disable=SC2086
-        run: python -m archrepo github-plan $RETRY
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: plan
-          path: .archrepo/plan
-          include-hidden-files: true
-          overwrite: true
-          retention-days: 7
-
-  # A matrix cannot have dependencies between its own jobs, so there is one per level.
-  level0:
-    needs: plan
-    if: needs.plan.outputs.level0 != '[]'
-    uses: ./.github/workflows/build-level.yml
+  # Independent of each other, so slow builds only delay their own architecture.
+  packages:
+    needs: test
+    name: ${{ matrix.target.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.test.outputs.architectures) }}
+    concurrency:
+      # One at a time on master. Skipped ones lose nothing, plans are based on what is published.
+      group: packages-${{ github.ref }}-${{ matrix.target.arch }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    permissions: # upper limit, only the publish job uses the write access
+      contents: write
+      actions: write
+    uses: ./.github/workflows/pipeline.yml
     with:
-      packages: ${{ needs.plan.outputs.level0 }}
-
-  level1:
-    needs: [plan, level0]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.level1 != '[]' }}
-    uses: ./.github/workflows/build-level.yml
-    with:
-      packages: ${{ needs.plan.outputs.level1 }}
-
-  level2:
-    needs: [plan, level1]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.level2 != '[]' }}
-    uses: ./.github/workflows/build-level.yml
-    with:
-      packages: ${{ needs.plan.outputs.level2 }}
-
-  level3:
-    needs: [plan, level2]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.level3 != '[]' }}
-    uses: ./.github/workflows/build-level.yml
-    with:
-      packages: ${{ needs.plan.outputs.level3 }}
-
-  publish:
-    needs: [test, plan, level0, level1, level2, level3]
-    # Also after failed builds: everything else is published and failures are recorded.
-    if: >-
-      ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
-      && needs.test.result == 'success' && needs.plan.result == 'success'
-      && needs.plan.outputs.publish == 'true' }}
-    runs-on: ubuntu-latest
-    environment: repo
-    permissions:
-      contents: write # release and gh-pages
-      actions: write # delete outdated caches
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
-      - run: pip install --quiet PyYAML
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: plan
-          path: .archrepo/plan
-      - name: Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-        run: python -m archrepo github-publish
+      arch: ${{ matrix.target.arch }}
+      runner: ${{ matrix.target.runner }}
+      retry_failed: ${{ inputs.retry_failed == true }}
+    secrets: inherit # needed for secrets of environments, too

@@ -23,6 +23,9 @@ CacheServer = https://github.com/pschichtel/archrepo/releases/download/$arch
 Server = https://schich.tel/archrepo/$arch
 ```
 
+The same configuration works on x86_64 and, for a selection of packages, on Arch Linux ARM (aarch64, e.g.
+a Raspberry Pi 5).
+
 ## Adding a package
 
 The folder must be named like the recipe's `pkgbase`.
@@ -53,8 +56,18 @@ To remove a package, delete its folder (`git rm`).
 | `rebuild` | `0` | `2` turns `pkgrel=1` into `1.2` |
 | `cache` | `[]` | Kept between builds: `ccache`, `go`, `cargo`, `gradle`, `sbt`, `build-dir` (makepkg's build directory) |
 | `free_disk` | `false` | Remove preinstalled software from the GitHub runner first |
-| `runner` | `ubuntu-latest` | GitHub runner label |
+| `runner` | `{}` | GitHub runner label by architecture, e.g. `{x86_64: my-runner}`. The default is in `config.yaml` |
 | `timeout_minutes` | `120` | Limit for makepkg, at most 330 |
+
+### Architectures
+
+`config.yaml` lists the architectures. x86_64 builds all packages, aarch64 only those listed under
+`packages`. To add one for the Raspberry Pis, add its name there. If its recipe does not list the
+architecture, makepkg is told to ignore that; whether it really builds has to be tried.
+
+Each architecture has its own plan, builds, database and release and is built natively, in parallel and
+independently of the others. `any` packages are built once per architecture. Dependencies on other
+packages of this repository have to be enabled for the architecture, too.
 
 ### When packages are built
 
@@ -109,12 +122,20 @@ python -m archrepo run --jobs 2         # build everything that changed, update 
 python -m archrepo run foo --sign-key <key id>
 ```
 
-The result is a complete repository in `.archrepo/repo`, logs are in `.archrepo/logs`:
+The result is a complete repository in `.archrepo/repo`, logs are in `.archrepo/<architecture>/logs`:
 
 ```ini
 [pschichtel]
 SigLevel = Optional TrustAll
 Server = file:///path/to/archrepo/.archrepo/repo/$arch
+```
+
+The architecture is that of the machine, `--arch aarch64` selects another one. This needs emulation and is
+slow. Arch's `qemu-user-static-binfmt` lacks a flag that `sudo` needs in containers, so override it:
+
+```sh
+sed 's/:FP$/:FPC/' /usr/lib/binfmt.d/qemu-aarch64-static.conf | sudo tee /etc/binfmt.d/qemu-aarch64-static.conf
+sudo systemctl restart systemd-binfmt
 ```
 
 If podman does not work rootless, set `ARCHREPO_PODMAN="sudo podman"`. Tests: `python -m pytest`, needs

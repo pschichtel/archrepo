@@ -1,12 +1,33 @@
 # Name of the pacman repository, i.e. the [section] in the client's pacman.conf.
 repo: pschichtel
-arch: x86_64
 packager: archrepo <archrepo@schich.tel>
 # Image the packages are built in, see https://github.com/pschichtel/makepkg-docker
 image: ghcr.io/pschichtel/makepkg:latest
-# pacman mirror used by builds, e.g. https://mirror.example.org/archlinux/$repo/os/$arch
-# null uses the mirrors configured in the image.
-mirror: null
+# Architectures to build for:
+#   runner    label of the GitHub runner
+#   index     where to look up which official packages exist, needed for planning only
+#   repos     the official repositories
+#   mirror    pacman mirror used by builds, e.g. https://mirror.example.org/archlinux/$repo/os/$arch
+#             null uses the mirrors configured in the image
+#   packages  only build these, without it all packages are built
+architectures:
+  x86_64:
+    runner: ubuntu-latest
+    index: https://geo.mirror.pkgbuild.com/$repo/os/$arch
+    repos: [core, extra]
+    mirror: null
+  # Arch Linux ARM
+  aarch64:
+    runner: ubuntu-24.04-arm
+    index: http://mirror.archlinuxarm.org/$arch/$repo
+    repos: [core, extra, alarm, aur]
+    mirror: null
+    packages:
+      - can-utils
+      - docker-credential-secretservice
+      - teams-for-linux
+      - yay
+      - yubico-authenticator
 # Used by Gradle and sbt instead of Maven Central, which rate limits the shared addresses of GitHub's
 # runners. null uses Maven Central.
 maven_mirror: https://maven-central.storage-download.googleapis.com/maven2/

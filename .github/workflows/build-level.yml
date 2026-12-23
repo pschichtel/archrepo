@@ -3,6 +3,13 @@ name: Build level
 on:
   workflow_call:
     inputs:
+      arch:
+        type: string
+        required: true
+      ref:
+        description: Commit to build, empty for the one which triggered the workflow
+        type: string
+        required: true
       packages:
         description: JSON list of the packages to build
         type: string
@@ -31,24 +38,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
       - run: pip install --quiet PyYAML
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: plan
-          path: .archrepo/plan
+          name: plan-${{ inputs.arch }}
+          path: .archrepo/${{ inputs.arch }}/plan
       - name: Build
         env:
           GH_TOKEN: ${{ github.token }}
+          ARCH: ${{ inputs.arch }}
           PACKAGE: ${{ matrix.package.name }}
-        run: python -m archrepo github-build "$PACKAGE"
+        run: python -m archrepo github-build --arch "$ARCH" "$PACKAGE"
       - name: Upload package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pkg-${{ matrix.package.name }}-${{ matrix.package.key }}
-          path: .archrepo/upload/build
+          name: ${{ matrix.package.build_artifact }}
+          path: .archrepo/${{ inputs.arch }}/upload/build
           include-hidden-files: true
           compression-level: 0
           overwrite: true
@@ -58,8 +67,8 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cache-${{ matrix.package.name }}
-          path: .archrepo/upload/cache
+          name: ${{ matrix.package.cache_artifact }}
+          path: .archrepo/${{ inputs.arch }}/upload/cache
           include-hidden-files: true
           compression-level: 0
           overwrite: true
@@ -68,8 +77,8 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: failed-${{ matrix.package.name }}-${{ matrix.package.key }}
-          path: .archrepo/upload/failure
+          name: ${{ matrix.package.failure_artifact }}
+          path: .archrepo/${{ inputs.arch }}/upload/failure
           include-hidden-files: true
           overwrite: true
           if-no-files-found: ignore

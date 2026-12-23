@@ -10,7 +10,7 @@ repository. `README.md` describes usage, settings and the update rules; read it 
 - `trusted-keys/`, `aur-maintainers.yaml`: decide which updates reach `master` without a review
 
 Checks: `python -m pytest` (needs `gpg` and `ssh-keygen`) and `actionlint` for workflows.
-Local builds: `python -m archrepo build <name>`.
+Local builds: `python -m archrepo build <name>`, with `--arch aarch64` for ARM (emulated, slow).
 
 Never edit files in the `recipe/` folder of a submodule. Use patches or `package.yaml`.
 
@@ -26,6 +26,10 @@ Never edit files in the `recipe/` folder of a submodule. Use patches or `package
 5. **Evaluate the commit signatures** (below) and suggest suitable keys to the user.
 6. Add the AUR maintainer to `aur-maintainers.yaml`.
 7. Build the package locally.
+
+New packages are built for x86_64 only. Add them to the `packages` of aarch64 in `config.yaml` only if the
+user asks for it. Then check that the dependencies exist in Arch Linux ARM
+(`python -m archrepo plan --arch aarch64 <name>`) and that the recipe does not download x86_64 binaries.
 
 ### Evaluating commit signatures
 

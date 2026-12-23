@@ -19,7 +19,7 @@ GRACE = 7 * 24 * 3600  # how long replaced files stay available for clients with
 
 def _update_databases(config: Config, packages: Path, site: Path, dropped: list[str]) -> None:
     """Add all files in packages to the databases in site and drop the given package names."""
-    with Container(config.image, network=False) as c:
+    with Container(config.image, config.arch, network=False) as c:
         c.put(site, "/repo/db")
         c.put(packages, "/repo/new")
         c.run(
@@ -37,11 +37,19 @@ def _update_databases(config: Config, packages: Path, site: Path, dropped: list[
         c.get("/repo/db", site)
 
 
-def _index(config: Config, state: State, signed: bool) -> str:
+def _index(config: Config, states: dict[str, State], signed: bool) -> str:
+    """The start page, states are by architecture."""
+    versions = {
+        arch: {f.pkgname: f.version for build in state.packages.values() for f in build.files}
+        for arch, state in states.items()
+        if state.packages
+    }
+    head = "".join(f"<th>{html.escape(arch)}</th>" for arch in versions)
     rows = "\n".join(
-        f"<tr><td>{html.escape(f.pkgname)}</td><td>{html.escape(f.version)}</td></tr>"
-        for build in state.packages.values()
-        for f in build.files
+        f"<tr><td>{html.escape(name)}</td>"
+        + "".join(f"<td>{html.escape(known.get(name, ''))}</td>" for known in versions.values())
+        + "</tr>"
+        for name in sorted({name for known in versions.values() for name in known})
     )
     key = f"""<h2>Key</h2>
 <p>Verify the fingerprint of <a href="{config.repo}.gpg">{config.repo}.gpg</a>, then import it:</p>
@@ -70,7 +78,7 @@ CacheServer = {html.escape(config.packages_url)}
 Server = {html.escape(config.metadata_url)}</pre>
 <h2>Packages</h2>
 <table>
-<tr><th>Name</th><th>Version</th></tr>
+<tr><th>Name</th>{head}</tr>
 {rows}
 </table>
 </body>
@@ -145,8 +153,9 @@ def publish(config: Config, plan: Plan, storage: Storage, signer: Signer | None)
             for kind in ("db", "files"):
                 signer.sign(repo_dir / f"{config.repo}.{kind}")
             signer.export(site / f"{config.repo}.gpg")
+        states = {a: state if a == config.arch else storage.load_state(a) for a in config.architectures}
         (repo_dir / "state.json").write_text(state.dumps())
-        (site / "index.html").write_text(_index(config, state, signer is not None))
+        (site / "index.html").write_text(_index(config, states, signer is not None))
         storage.publish(packages, site, state, expired)
         print(f"published {len(new_files)} new files, {len(state.packages)} recipes in total")
         return missing

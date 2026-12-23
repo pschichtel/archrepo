@@ -69,7 +69,7 @@ def make_build(directory: Path) -> Build:
 
 def test_builds_of_forks_are_not_trusted(storage, remote, tmp_path):
     build = make_build(tmp_path / "b")
-    name = build_artifact("foo", "k")
+    name = build_artifact("x86_64", "foo", "k")
     remote.upload(name, tmp_path / "b", run=3, fork=True)
     assert not storage.has_build("foo", "k")
     # Within the run of the fork's own pull request they are needed as dependencies.
@@ -81,9 +81,9 @@ def test_builds_of_forks_are_not_trusted(storage, remote, tmp_path):
 def test_failures_count_only_in_the_same_run(storage, remote, tmp_path):
     storage.save_failure("foo", "k")
     directory = storage.upload / "failure"
-    remote.upload(failure_artifact("foo", "k"), directory, run=3)
+    remote.upload(failure_artifact("x86_64", "foo", "k"), directory, run=3)
     assert not storage.has_failure("foo", "k")
-    remote.upload(failure_artifact("foo", "k"), directory)
+    remote.upload(failure_artifact("x86_64", "foo", "k"), directory)
     assert storage.has_failure("foo", "k")
 
 
@@ -91,14 +91,14 @@ def test_newest_cache_is_used(storage, remote, tmp_path):
     assert storage.fetch_cache("foo") is None
     for text in ("old", "new"):
         storage.cache_target("foo").write_text(text)
-        remote.upload(cache_artifact("foo"), storage.upload / "cache")
+        remote.upload(cache_artifact("x86_64", "foo"), storage.upload / "cache")
     assert storage.fetch_cache("foo").read_text() == "new"
 
 
 def test_publish(repo, storage, remote, tmp_path):
     assert storage.load_state() == State()
     (tmp_path / "cache").mkdir()
-    old, new = (remote.upload(cache_artifact("foo"), tmp_path / "cache") for _ in range(2))
+    old, new = (remote.upload(cache_artifact("x86_64", "foo"), tmp_path / "cache") for _ in range(2))
 
     def publish(state, files, expired):
         packages, site = tmp_path / "packages", tmp_path / "site"
@@ -142,3 +142,41 @@ def test_unreachable_remote_is_not_an_empty_repository(storage, remote):
     shutil.rmtree(remote.git)
     with pytest.raises(Error):
         storage.load_state()
+
+
+def test_artifact_names():
+    # Those of x86_64 must stay as they are, existing builds and caches would be lost otherwise.
+    assert build_artifact("x86_64", "foo", "k") == "pkg-foo-k"
+    assert cache_artifact("x86_64", "foo") == "cache-foo"
+    assert cache_artifact("aarch64", "foo") == "cache@aarch64-foo"
+
+
+def publish_state(config, state: State, work: Path, storage=None):
+    site, packages = work / "site", work / "packages"
+    shutil.rmtree(work, ignore_errors=True)
+    (site / config.arch).mkdir(parents=True)
+    packages.mkdir()
+    (site / config.arch / "state.json").write_text(state.dumps())
+    (packages / f"{config.arch}.pkg.tar.zst").write_text("x")
+    (storage or GitHubStorage(config)).publish(packages, site, state, [])
+
+
+def test_architectures_keep_each_others_files(repo, remote, tmp_path):
+    states = {c.arch: State(packages={c.arch: Build(c.arch, "k", "", [])}) for c in (repo.config, repo.arm)}
+    for config in (repo.config, repo.arm, repo.config):
+        publish_state(config, states[config.arch], tmp_path / "w")
+    storage = GitHubStorage(repo.config)
+    assert storage.load_state() == states["x86_64"]
+    assert storage.load_state("aarch64") == states["aarch64"]
+    assert sorted(p.name for p in (remote.root / "assets" / "aarch64").iterdir()) == ["aarch64.pkg.tar.zst"]
+
+
+def test_concurrent_publishing_loses_nothing(repo, remote, tmp_path):
+    publish_state(repo.config, State(), tmp_path / "w")
+    late = GitHubStorage(repo.config)
+    late.load_state()
+    arm = State(packages={"foo": Build("foo", "k", "", [])})
+    publish_state(repo.arm, arm, tmp_path / "w")
+    with pytest.raises(Error, match="push"):
+        publish_state(repo.config, State(), tmp_path / "w", late)
+    assert GitHubStorage(repo.arm).load_state() == arm

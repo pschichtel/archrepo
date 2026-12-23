@@ -1,5 +1,6 @@
 """Loading and validation of config.yaml and package.yaml."""
 
+import platform
 import re
 from dataclasses import dataclass, field, fields
 from pathlib import Path
@@ -21,7 +22,7 @@ class PackageConfig:
     rebuild: int = 0
     cache: list[str] = field(default_factory=list)
     free_disk: bool = False
-    runner: str = "ubuntu-latest"
+    runner: dict[str, str] = field(default_factory=dict)  # by architecture
     timeout_minutes: int = 120
 
     def build_settings(self) -> dict:
@@ -35,28 +36,50 @@ class PackageConfig:
 
 
 @dataclass(frozen=True)
+class Architecture:
+    runner: str  # GitHub runner label
+    index: str  # where to look up which official packages exist
+    repos: list[str]  # the official repositories
+    mirror: str | None = None
+    packages: list[str] | None = None  # None means all
+
+
+@dataclass(frozen=True)
 class Config:
     root: Path
+    arch: str  # the selected one
+    architectures: dict[str, Architecture]
     repo: str
     image: str
     packager: str
-    arch: str = "x86_64"
-    mirror: str | None = None
     maven_mirror: str | None = None
     packages_url: str = ""
     metadata_url: str = ""
 
     @property
+    def architecture(self) -> Architecture:
+        return self.architectures[self.arch]
+
+    @property
     def work(self) -> Path:
-        return self.root / ".archrepo"
+        """Files of the selected architecture."""
+        return self.root / ".archrepo" / self.arch
+
+    @property
+    def site(self) -> Path:
+        """The local repository, with one folder per architecture."""
+        return self.root / ".archrepo" / "repo"
 
 
-def _load(path: Path, cls, **extra):
+def _read(path: Path):
     try:
         data = yaml.safe_load(path.read_text()) if path.exists() else None
     except yaml.YAMLError as e:
         raise Error(f"{path}: {e}") from e
-    data = {} if data is None else data
+    return {} if data is None else data
+
+
+def _parse(path: Path | str, data, cls, **extra):
     if not isinstance(data, dict):
         raise Error(f"{path}: expected a mapping")
     known = {f.name: f.type for f in fields(cls) if f.name not in extra}
@@ -64,8 +87,11 @@ def _load(path: Path, cls, **extra):
         if key not in known:
             raise Error(f"{path}: unknown field '{key}' (known: {', '.join(known)})")
         expected = known[key]
-        if expected == list[str]:
+        if expected in (list[str], list[str] | None):
             valid = isinstance(value, list) and all(isinstance(v, str) for v in value)
+            valid = valid or (value is None and expected != list[str])
+        elif expected == dict[str, str]:
+            valid = isinstance(value, dict) and all(isinstance(v, str) for pair in value.items() for v in pair)
         elif expected is int:
             valid = isinstance(value, int) and not isinstance(value, bool)
         else:
@@ -78,11 +104,22 @@ def _load(path: Path, cls, **extra):
         raise Error(f"{path}: {e}") from e
 
 
-def load_config(root: Path) -> Config:
+def load_config(root: Path, arch: str | None = None) -> Config:
+    """Load the configuration for an architecture, by default the one of this machine."""
     path = root / "config.yaml"
     if not path.exists():
         raise Error(f"{path} not found")
-    config = _load(path, Config, root=root)
+    data = _read(path)
+    entries = data.pop("architectures", None) if isinstance(data, dict) else None
+    if not isinstance(entries, dict) or not entries:
+        raise Error(f"{path}: 'architectures' must be a mapping with at least one entry")
+    architectures = {
+        str(name): _parse(f"{path}: architectures.{name}", entry, Architecture) for name, entry in entries.items()
+    }
+    arch = arch or platform.machine()
+    if arch not in architectures:
+        raise Error(f"{path}: architecture '{arch}' is not configured (known: {', '.join(architectures)})")
+    config = _parse(path, data, Config, root=root, arch=arch, architectures=architectures)
     if not re.fullmatch(r"[A-Za-z0-9_-]+", config.repo) or config.repo == "local":
         raise Error(f"{path}: invalid repo name '{config.repo}'")
     return config
@@ -90,7 +127,7 @@ def load_config(root: Path) -> Config:
 
 def load_package_config(directory: Path) -> PackageConfig:
     path = directory / "package.yaml"
-    config = _load(path, PackageConfig)
+    config = _parse(path, _read(path), PackageConfig)
     if unknown := set(config.cache) - set(CACHES):
         raise Error(f"{path}: unknown cache {sorted(unknown)} (known: {', '.join(CACHES)})")
     if config.rebuild < 0:
@@ -107,3 +144,14 @@ def package_names(config: Config) -> list[str]:
         if not NAME.fullmatch(name):
             raise Error(f"packages/{name}: not a valid package name")
     return names
+
+
+def selected_packages(config: Config) -> list[str]:
+    """The packages which are built for the selected architecture."""
+    names = package_names(config)
+    selected = config.architecture.packages
+    if selected is None:
+        return names
+    if unknown := set(selected) - set(names):
+        raise Error(f"config.yaml: unknown packages for {config.arch}: {', '.join(sorted(unknown))}")
+    return sorted(set(selected))

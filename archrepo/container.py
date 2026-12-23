@@ -14,6 +14,9 @@ from typing import BinaryIO
 from .util import Error
 
 
+PLATFORMS = {"x86_64": "linux/amd64", "aarch64": "linux/arm64"}
+
+
 class CommandFailed(Error):
     def __init__(self, message: str, returncode: int):
         super().__init__(message)
@@ -36,8 +39,9 @@ class Interrupted(Error):
 class Container:
     running: set["Container"] = set()
 
-    def __init__(self, image: str, log: BinaryIO | None = None, network: bool = True):
+    def __init__(self, image: str, arch: str, log: BinaryIO | None = None, network: bool = True):
         self.image = image
+        self.arch = arch
         self.log = log or sys.stdout.buffer
         self.network = network
         self.id = ""
@@ -45,6 +49,8 @@ class Container:
 
     def __enter__(self) -> "Container":
         args = [*podman(), "run", "--detach", "--rm", "--pull=newer", "--user=root", "--pids-limit=-1"]
+        if platform := PLATFORMS.get(self.arch):
+            args.append(f"--platform={platform}")
         if not self.network:
             args.append("--network=none")
         try:
@@ -57,7 +63,24 @@ class Container:
             raise Error(f"cannot start container: {result.stderr.strip()}")
         self.id = result.stdout.strip().splitlines()[-1]
         Container.running.add(self)
+        try:
+            self._check_arch()
+        except BaseException:
+            self.__exit__()
+            raise
         return self
+
+    def _check_arch(self) -> None:
+        """podman only warns if there is no image for the platform."""
+        try:
+            actual = self.output("uname -m").strip()
+        except CommandFailed as e:
+            raise Error(
+                f"cannot run {self.arch} containers of {self.image} on this machine "
+                f"(no such image, or qemu-user-static-binfmt is missing): {e}"
+            ) from e
+        if actual != self.arch:
+            raise Error(f"{self.image} is not available for {self.arch}, got {actual}")
 
     def __exit__(self, *_) -> None:
         Container.running.discard(self)

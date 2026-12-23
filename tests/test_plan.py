@@ -1,13 +1,16 @@
+import io
+import tarfile
+
 import pytest
 
 from archrepo.build import BuildFailed, check_filenames
-from archrepo.plan import BUILD, FAILED, PUBLISHED, REUSABLE, Plan, create_plan
+from archrepo.plan import BUILD, FAILED, PUBLISHED, REUSABLE, Plan, create_plan, official_packages
 from archrepo.state import Build, PackageFile, State
 from archrepo.util import Error
 
 
-def plan(repo, state=None, built=(), official=("glibc",), **kwargs):
-    return create_plan(repo.config, state or State(), lambda name, key: name in built,
+def plan(repo, state=None, built=(), official=("glibc",), config=None, **kwargs):
+    return create_plan(config or repo.config, state or State(), lambda name, key: name in built,
                        repo.generate, lambda: set(official), **kwargs)
 
 
@@ -159,3 +162,53 @@ def test_serialization(repo):
     assert State.loads(state.dumps()) == state
     original = plan(repo)
     assert Plan.loads(original.dumps()) == original
+
+
+def test_only_selected_packages_are_planned(repo):
+    repo.add("foo")
+    repo.add("bar")
+    assert set(plan(repo).items) == {"foo", "bar"}
+    assert set(plan(repo, config=repo.arm).items) == {"foo"}
+    with pytest.raises(Error, match="not enabled for aarch64"):
+        plan(repo, config=repo.arm, selected=["bar"])
+
+
+def test_selecting_an_unknown_package(repo):
+    repo.add("bar")
+    with pytest.raises(Error, match="unknown packages for aarch64: foo"):
+        plan(repo, config=repo.arm)
+
+
+def test_deselected_packages_are_removed_from_one_architecture(repo):
+    repo.add("foo")
+    repo.add("bar")
+    state = State(packages={"bar": Build("bar", "", "", [])})
+    assert plan(repo, state, config=repo.arm).removed == ["bar"]
+    assert plan(repo, state).removed == []
+
+
+def test_dependency_that_is_not_selected(repo):
+    repo.add("foo", "makedepends = bar-bin")
+    recipe = repo.add("bar", names=["bar", "bar-bin"])
+    (recipe / ".SRCINFO").write_text(repo.srcinfos["bar"])
+    assert plan(repo).items["foo"].error == ""
+    assert "add bar to the packages for aarch64" in plan(repo, config=repo.arm).items["foo"].error
+
+
+def test_official_packages_with_separate_depends_file(repo, monkeypatch):
+    """Arch Linux ARM's format."""
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w:gz") as tar:
+        for name, text in (("desc", "%NAME%\nrust\n"), ("depends", "%DEPENDS%\ngcc\n\n%PROVIDES%\ncargo=1\n")):
+            info = tarfile.TarInfo(f"rust-1-1/{name}")
+            info.size = len(text)
+            tar.addfile(info, io.BytesIO(text.encode()))
+    urls = []
+
+    def urlopen(url, timeout):
+        urls.append(url)
+        return io.BytesIO(data.getvalue())
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    assert official_packages(repo.arm) == {"rust", "cargo"}
+    assert urls == ["https://arm.example/aarch64/core/core.db"]

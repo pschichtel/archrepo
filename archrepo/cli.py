@@ -10,15 +10,15 @@ import tarfile
 from pathlib import Path
 
 from .build import build, generate_srcinfo
-from .config import Config, load_config, load_package_config
-from .github import GitHubStorage
+from .config import Config, load_config, load_package_config, selected_packages
+from .github import GitHubStorage, build_artifact, cache_artifact, failure_artifact
 from .plan import BUILD, FAILED, MAX_LEVELS, PUBLISHED, REUSABLE, Plan, create_plan, official_packages
 from .publish import publish
 from .run import build_all
 from .sign import Signer
 from .storage import LocalStorage, Storage
 from .update import update
-from .util import Error
+from .util import Error, run
 
 
 def make_plan(config: Config, storage: Storage, names: list[str], retry_failed: bool) -> Plan:
@@ -40,8 +40,32 @@ def make_plan(config: Config, storage: Storage, names: list[str], retry_failed: 
     return plan
 
 
+def _set_outputs(outputs: dict[str, str]) -> None:
+    with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+        f.writelines(f"{key}={value}\n" for key, value in outputs.items())
+
+
+def github_architectures(config: Config, _: Storage, args: argparse.Namespace) -> int:
+    """Write the matrix of the pipelines as an output."""
+    targets = [{"arch": name, "runner": a.runner} for name, a in config.architectures.items()]
+    _set_outputs({"architectures": json.dumps(targets)})
+    return 0
+
+
+def _check_out_recipes(config: Config) -> None:
+    """Fetch only the recipes needed for this architecture."""
+    paths = [f"packages/{name}/recipe" for name in selected_packages(config)]
+    git = ["git", "-C", str(config.root)]
+    listed = run([*git, "ls-files", "--stage", "--", *paths]).splitlines()
+    modules = [line.partition("\t")[2] for line in listed if line.startswith("160000 ")]
+    if modules:
+        # The AUR drops connections if there are too many.
+        run([*git, "submodule", "update", "--init", "--jobs=4", "--", *modules])
+
+
 def github_plan(config: Config, storage: Storage, args: argparse.Namespace) -> int:
     """Write the plan as an artifact and the job matrices as outputs."""
+    _check_out_recipes(config)
     plan = make_plan(config, storage, [], args.retry_failed)
     for item in plan.with_status(FAILED):
         print(f"::warning title={item.name} is not up to date::It failed to build before and nothing "
@@ -54,7 +78,11 @@ def github_plan(config: Config, storage: Storage, args: argparse.Namespace) -> i
         settings = load_package_config(config.root / "packages" / item.name)
         levels[item.level].append({
             "name": item.name, "key": item.key,
-            "runner": settings.runner, "free_disk": settings.free_disk,
+            "runner": settings.runner.get(config.arch, config.architecture.runner),
+            "free_disk": settings.free_disk,
+            "build_artifact": build_artifact(config.arch, item.name, item.key),
+            "failure_artifact": failure_artifact(config.arch, item.name, item.key),
+            "cache_artifact": cache_artifact(config.arch, item.name),
         })
     for number, entries in enumerate(levels):
         if len(entries) > 256:
@@ -71,8 +99,7 @@ def github_plan(config: Config, storage: Storage, args: argparse.Namespace) -> i
         # As archives, because artifacts lose permissions and links.
         with tarfile.open(target / f"{item.name}.tar", "w") as tar:
             tar.add(config.work / "recipes" / item.name, ".")
-    with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-        f.writelines(f"{key}={value}\n" for key, value in outputs.items())
+    _set_outputs(outputs)
     return 0
 
 
@@ -143,10 +170,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="archrepo", description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent,
                         help="directory with config.yaml and packages/")
+    parser.set_defaults(arch=None)
     commands = parser.add_subparsers(required=True, metavar="command")
+    with_arch = argparse.ArgumentParser(add_help=False)
+    with_arch.add_argument("--arch", help="architecture to build for (default: the one of this machine)")
 
     def local(name: str, function, description: str, required: bool = False) -> argparse.ArgumentParser:
-        command = commands.add_parser(name, help=description)
+        command = commands.add_parser(name, help=description, parents=[with_arch])
         command.add_argument("names", nargs="+" if required else "*", metavar="package")
         command.add_argument("--retry-failed", action="store_true", help="also retry unchanged failures")
         command.set_defaults(function=function, storage=LocalStorage)
@@ -164,20 +194,22 @@ def main() -> int:
     command.add_argument("--dry-run", action="store_true", help="only show what would be updated")
     command.set_defaults(function=update_recipes, storage=LocalStorage)
 
-    command = commands.add_parser("github-plan", help="used by the workflows")
+    command = commands.add_parser("github-architectures", help="used by the workflows")
+    command.set_defaults(function=github_architectures, storage=LocalStorage)
+    command = commands.add_parser("github-plan", help="used by the workflows", parents=[with_arch])
     command.add_argument("--retry-failed", action="store_true")
     command.set_defaults(function=github_plan, storage=GitHubStorage)
-    command = commands.add_parser("github-build", help="used by the workflows")
+    command = commands.add_parser("github-build", help="used by the workflows", parents=[with_arch])
     command.add_argument("name")
     command.set_defaults(function=github_build, storage=GitHubStorage)
-    command = commands.add_parser("github-publish", help="used by the workflows")
+    command = commands.add_parser("github-publish", help="used by the workflows", parents=[with_arch])
     command.set_defaults(function=github_publish, storage=GitHubStorage)
 
     args = parser.parse_args()
     if getattr(args, "jobs", 1) < 1:
         parser.error("--jobs must be at least 1")
     try:
-        config = load_config(args.root.resolve())
+        config = load_config(args.root.resolve(), args.arch)
         return args.function(config, args.storage(config), args)
     except (Error, subprocess.CalledProcessError) as e:
         print(f"error: {e}", file=sys.stderr)

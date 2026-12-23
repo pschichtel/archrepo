@@ -4,7 +4,7 @@ import shutil
 import pytest
 
 from archrepo.build import asset_name, makepkg_conf, source_name
-from archrepo.config import PackageConfig, load_package_config
+from archrepo.config import PackageConfig, load_config, load_package_config
 from archrepo.recipe import Srcinfo, prepare
 from archrepo.util import Error
 
@@ -85,6 +85,7 @@ def test_rebuild_extends_pkgrel(repo):
 @pytest.mark.parametrize("text, message", [
     ("instal: [x]", "unknown field 'instal'"),
     ("install: x", "wrong type"),
+    ("runner: ubuntu-latest", "wrong type"),
     ("rebuild: true", "wrong type"),
     ("rebuild: -1", "negative"),
     ("cache: [foo]", "unknown cache"),
@@ -95,6 +96,42 @@ def test_invalid_package_yaml(tmp_path, text, message):
     (tmp_path / "package.yaml").write_text(text)
     with pytest.raises(Error, match=message):
         load_package_config(tmp_path)
+
+
+def test_key_depends_on_the_architecture(repo):
+    repo.add("foo")
+    arm = prepare(repo.arm, "foo", repo.arm.work / "r").key
+    assert arm != key(repo)
+    assert arm == prepare(repo.arm, "foo", repo.arm.work / "r").key
+
+
+def test_runner_for_unknown_architecture(repo):
+    repo.add("foo", settings="runner: {arm64: mine}")
+    with pytest.raises(Error, match="unknown architecture arm64"):
+        key(repo)
+
+
+@pytest.mark.parametrize("text, message", [
+    ("repo: x", "'architectures' must be"),
+    ("architectures: {}", "'architectures' must be"),
+    ("architectures: {x86_64: {runer: x}}", "architectures.x86_64: unknown field 'runer'"),
+    ("architectures: {x86_64: {runner: x}}", "architectures.x86_64: .*missing"),
+    ("architectures: {riscv64: {runner: x, index: x, repos: []}}", "'x86_64' is not configured"),
+])
+def test_invalid_architectures(tmp_path, text, message):
+    (tmp_path / "config.yaml").write_text(text)
+    with pytest.raises(Error, match=message):
+        load_config(tmp_path, "x86_64")
+
+
+@pytest.mark.parametrize("archs, supported", [
+    (["x86_64", "aarch64"], True), (["any"], True), (["x86_64"], False),
+])
+def test_supported_architectures(archs, supported):
+    lines = ["pkgbase = foo", "pkgver = 1", "pkgrel = 1", *(f"arch = {a}" for a in archs)]
+    # A split package can differ, this must not count.
+    info = Srcinfo.parse("\n".join([*lines, "pkgname = foo", "pkgname = foo-doc", "arch = any"]))
+    assert info.supports("aarch64") == supported
 
 
 def test_srcinfo():
