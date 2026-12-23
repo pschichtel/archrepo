@@ -89,7 +89,8 @@ acceptable:
 
 - **Signed** with a trusted key. Such a commit may change anything.
 - **Or harmless:** same author as the pinned commit, and only the values of `pkgver`, `pkgrel` and the
-  checksums change. The version must increase and keep its format, so `1.2.3` cannot become a commit id.
+  checksums change. `pkgver` must increase and keep its format, so `1.2.3` cannot become a commit id.
+  A new `pkgrel` alone is not enough, for example if a published file was replaced.
   Git commit ids in sources (`#commit=`) do not count as checksums. The author is no proof of origin,
   anyone who may push can enter any name.
 

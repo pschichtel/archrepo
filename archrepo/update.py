@@ -194,7 +194,11 @@ def same_format(old: str, new: str) -> bool:
 
 
 def check_version(old: str, new: str) -> None:
-    """Raise Rejected unless a changed PKGBUILD has a newer version in the same format."""
+    """Raise Rejected unless a changed PKGBUILD has a newer pkgver in the same format.
+
+    An increased pkgrel is not enough: new hashes for the same version mean that a published file was
+    replaced.
+    """
     if old == new:
         return
     versions = []
@@ -211,8 +215,8 @@ def check_version(old: str, new: str) -> None:
     change = f"from {ver}-{rel} to {new_ver}-{new_rel}"
     if not same_format(ver, new_ver) or not same_format(rel, new_rel):
         raise Rejected(f"changes the format of the version {change}")
-    if (vercmp(ver, new_ver) or vercmp(rel, new_rel)) <= 0:
-        raise Rejected(f"does not increase the version {change}")
+    if vercmp(ver, new_ver) <= 0:
+        raise Rejected(f"does not increase pkgver {change}")
 
 
 def _author(repo: Path, commit: str) -> str:
@@ -372,6 +376,7 @@ def _check_commits(config: Config, candidate: Candidate, repo: Path) -> list[tup
         raise Rejected("the pinned commit is not part of the branch anymore")
     author = _author(repo, candidate.pin)
     accepted = []
+    unsigned = False
     with Verifier(trusted_keys(config, candidate.name)) as verifier:
         for commit in git(repo, "rev-list", "--reverse", f"{candidate.pin}..{candidate.head}").split():
             if signer := verifier.signer(repo, commit):
@@ -382,6 +387,9 @@ def _check_commits(config: Config, candidate: Candidate, repo: Path) -> list[tup
             except Rejected as e:
                 raise Rejected(f"commit {commit[:10]} {e}") from e
             accepted.append((commit, "only versions and hashes"))
+            unsigned = True
+    if unsigned and _pkgbuild(repo, candidate.pin) == _pkgbuild(repo, candidate.head):
+        raise Rejected("the version did not change")
     return accepted
 
 

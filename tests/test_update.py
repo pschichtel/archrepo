@@ -325,7 +325,7 @@ def test_refreshing_maintainers(world, monkeypatch):
 
 def test_downgrade(world):
     world.upstream.commit(version="0")
-    assert world.rejected("does not increase the version from 1-1 to 0-1")
+    assert world.rejected("does not increase pkgver from 1-1 to 0-1")
 
 
 def test_downgrade_hidden_between_good_commits(world):
@@ -336,13 +336,26 @@ def test_downgrade_hidden_between_good_commits(world):
 
 def test_new_hash_for_the_same_version(world):
     world.upstream.commit(digest=B)
-    assert world.rejected("does not increase the version")
+    assert world.rejected("does not increase pkgver")
 
 
 def test_fixed_srcinfo_needs_no_new_version(world):
     world.upstream.commit(version="2", info="wrong")
     world.upstream.commit(version="2")
     assert world.update()
+
+
+def test_new_pkgrel_is_not_enough(world):
+    text = pkgbuild(digest=B).replace("pkgrel=1", "pkgrel=2")
+    world.upstream.write(text)
+    world.upstream.save()
+    assert world.rejected("does not increase pkgver from 1-1 to 1-2")
+
+
+def test_update_without_any_change(world):
+    world.upstream.commit(info=srcinfo(pkgbuild()) + "\n")
+    world.upstream.commit()
+    assert world.rejected("the version did not change")
 
 
 def test_signed_commits_may_downgrade(world, keys):
@@ -515,7 +528,8 @@ def test_same_format(old, new, same):
 
 
 @pytest.mark.parametrize("old, new, reason", [
-    ("pkgver=1\npkgrel=2\n", "pkgver=1\npkgrel=1\n", "does not increase"),
+    ("pkgver=1\npkgrel=1\n", "pkgver=1\npkgrel=2\n", "does not increase"),
+    ("pkgver=$_v\npkgrel=1\n", "pkgver=$_v\npkgrel=2\n", "does not increase"),
     ("epoch=1\npkgver=1\n", "epoch=2\npkgver=2\n", "epoch"),
     ("pkgver=1\npkgver=1\n", "pkgver=2\npkgver=1\n", "more than once"),
 ])
@@ -526,4 +540,3 @@ def test_unacceptable_versions(old, new, reason):
 
 def test_acceptable_versions():
     check_version("pkgver=2\npkgrel=3\n", "pkgver=3\npkgrel=1\n")
-    check_version("pkgver=$_v\npkgrel=1\n", "pkgver=$_v\npkgrel=2\n")
