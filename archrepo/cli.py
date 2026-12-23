@@ -10,14 +10,14 @@ import tarfile
 from pathlib import Path
 
 from .build import build, generate_srcinfo
-from .config import Config, load_config, load_package_config, selected_packages
+from .config import Config, load_config, load_package_config, package_names, selected_packages
 from .github import GitHubStorage, build_artifact, cache_artifact, failure_artifact
 from .plan import BUILD, FAILED, MAX_LEVELS, PUBLISHED, REUSABLE, Plan, create_plan, official_packages
 from .publish import publish
 from .run import build_all
 from .sign import Signer
 from .storage import LocalStorage, Storage
-from .update import update
+from .update import refresh_maintainers, update
 from .util import Error, run
 
 
@@ -166,6 +166,15 @@ def update_recipes(config: Config, _: Storage, args: argparse.Namespace) -> int:
     return 0
 
 
+def update_maintainers(config: Config, _: Storage, args: argparse.Namespace) -> int:
+    for name in args.names:
+        name = name.removeprefix("packages/").removesuffix("/recipe")  # Renovate only knows the path
+        if name not in package_names(config):
+            raise Error(f"unknown package: {name}")
+        print(f"{name}: {refresh_maintainers(config, name)}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="archrepo", description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent,
@@ -193,6 +202,10 @@ def main() -> int:
     command.add_argument("names", nargs="*", metavar="package")
     command.add_argument("--dry-run", action="store_true", help="only show what would be updated")
     command.set_defaults(function=update_recipes, storage=LocalStorage)
+
+    command = commands.add_parser("maintainers", help="accept the current AUR maintainers (used by Renovate)")
+    command.add_argument("names", nargs="+", metavar="package", help="name or path of the recipe")
+    command.set_defaults(function=update_maintainers, storage=LocalStorage)
 
     command = commands.add_parser("github-architectures", help="used by the workflows")
     command.set_defaults(function=github_architectures, storage=LocalStorage)

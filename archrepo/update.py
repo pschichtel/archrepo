@@ -152,6 +152,69 @@ def is_harmless(old: str, new: str) -> bool:
     return mask(old) == mask(new)
 
 
+def vercmp(old: str, new: str) -> int:
+    """Compare like pacman's vercmp, but without epoch and pkgrel. Positive if new is newer."""
+    a, b = new, old
+    while a and b:
+        rest_a, rest_b = re.sub(r"^[^0-9A-Za-z]+", "", a), re.sub(r"^[^0-9A-Za-z]+", "", b)
+        separators = (len(a) - len(rest_a)) - (len(b) - len(rest_b))
+        a, b = rest_a, rest_b
+        if not (a and b):
+            break
+        if separators:
+            return separators
+        kind = r"[0-9]*" if a[0].isdigit() else r"[A-Za-z]*"
+        part_a, part_b = re.match(kind, a)[0], re.match(kind, b)[0]
+        if not part_b:  # numbers are newer than letters
+            return 1 if a[0].isdigit() else -1
+        a, b = a[len(part_a):], b[len(part_b):]
+        if part_a[0].isdigit():
+            part_a, part_b = int(part_a), int(part_b)
+        if part_a != part_b:
+            return 1 if part_a > part_b else -1
+    if not a and not b:
+        return 0
+    # Additional letters are older (1.0rc < 1.0), everything else is newer (1.0.1 > 1.0).
+    return -1 if a[:1].isalpha() or (not a and not b[0].isalpha()) else 1
+
+
+def same_format(old: str, new: str) -> bool:
+    """Whether a version looks like the previous one, instead of like a commit id or branch.
+
+    The count of dotted numbers may change, but not whether there is a dot. Numbers may only grow by one
+    digit. Commit ids can consist of digits only, and forges find them by their first few.
+    """
+    def form(version: str) -> str:
+        return re.sub(r"0(\.0)+", "0.0", re.sub(r"[0-9]+", "0", version))
+
+    def digits(version: str) -> int:
+        return max(map(len, re.findall(r"[0-9]+", version)), default=0)
+
+    return form(old) == form(new) and digits(new) <= digits(old) + 1
+
+
+def check_version(old: str, new: str) -> None:
+    """Raise Rejected unless a changed PKGBUILD has a newer version in the same format."""
+    if old == new:
+        return
+    versions = []
+    for text in (old, new):
+        found = [(match[1], match[3]) for match in VERSION.finditer(text)]
+        if len(dict(found)) != len(found):
+            raise Rejected("sets the version more than once")
+        versions.append(dict(found))
+    before, after = versions
+    if before.get("epoch") != after.get("epoch"):
+        raise Rejected("changes the epoch")
+    # Values which are not literals are missing here, but these cannot change.
+    (ver, rel), (new_ver, new_rel) = ((v.get("pkgver", ""), v.get("pkgrel", "")) for v in versions)
+    change = f"from {ver}-{rel} to {new_ver}-{new_rel}"
+    if not same_format(ver, new_ver) or not same_format(rel, new_rel):
+        raise Rejected(f"changes the format of the version {change}")
+    if (vercmp(ver, new_ver) or vercmp(rel, new_rel)) <= 0:
+        raise Rejected(f"does not increase the version {change}")
+
+
 def _author(repo: Path, commit: str) -> str:
     return git(repo, "log", "-1", "--no-show-signature", "--no-mailmap", "--format=%an <%ae>", commit).strip()
 
@@ -164,7 +227,7 @@ def _pkgbuild(repo: Path, commit: str) -> str:
 
 
 def check_unsigned(repo: Path, commit: str, author: str) -> None:
-    """Raise Rejected unless a commit changes only versions and hashes."""
+    """Raise Rejected unless a commit only updates to a newer version."""
     parents = git(repo, "rev-list", "--parents", "-n1", commit).split()[1:]
     if len(parents) != 1:
         raise Rejected("is a merge or has no parent")
@@ -177,8 +240,10 @@ def check_unsigned(repo: Path, commit: str, author: str) -> None:
             raise Rejected(f"changes {path!r}")
         if old_mode != new_mode:
             raise Rejected(f"adds, removes or changes the mode of {path}")
-    if not is_harmless(_pkgbuild(repo, parents[0]), _pkgbuild(repo, commit)):
+    old, new = _pkgbuild(repo, parents[0]), _pkgbuild(repo, commit)
+    if not is_harmless(old, new):
         raise Rejected("changes more than versions and hashes in PKGBUILD")
+    check_version(old, new)
 
 
 # Maintainers
@@ -221,6 +286,30 @@ def load_maintainers(config: Config) -> dict[str, list[str]]:
 def save_maintainers(config: Config, maintainers: dict[str, list[str]]) -> None:
     text = yaml.safe_dump(maintainers, default_flow_style=None, width=1000)
     (config.root / MAINTAINERS).write_text(MAINTAINERS_HEADER + text)
+
+
+def refresh_maintainers(config: Config, name: str) -> str:
+    """Record the current maintainers of a package, for review in a pull request. Returns what happened.
+
+    Runs outside of the build container, so it must not evaluate the PKGBUILD.
+    """
+    module = next(iter(submodules(config, [name])), None)
+    if module is None or not module.from_aur:
+        return "not from the AUR"
+    try:
+        package = Srcinfo.parse((config.root / module.path / ".SRCINFO").read_text()).names[0]
+    except OSError as e:
+        raise Error(f"{name}: the recipe is not checked out") from e
+    accounts = fetch_maintainers({name: package})[name]
+    if not accounts:
+        # Keep the old ones. Whoever adopts the package would be recorded as new otherwise.
+        return "has no AUR maintainer, nothing changed"
+    maintainers = load_maintainers(config)
+    old = maintainers.get(name)
+    if old and not maintainers_changed(old, accounts):
+        return "maintainers did not change"
+    save_maintainers(config, maintainers | {name: accounts})
+    return f"maintainers changed from {', '.join(old or ['nobody'])} to {', '.join(accounts)}"
 
 
 def maintainers_changed(old: list[str], new: list[str]) -> bool:

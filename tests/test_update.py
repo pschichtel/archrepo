@@ -8,7 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from archrepo.update import fetch_maintainers, is_harmless, load_maintainers, update
+from archrepo.update import (
+    Rejected, check_version, fetch_maintainers, is_harmless, load_maintainers, refresh_maintainers, same_format,
+    update, vercmp,
+)
 from archrepo.util import Error
 
 A, B = "a" * 64, "b" * 64
@@ -162,14 +165,14 @@ def trust(world, keys, file, directory="packages/foo/trusted-keys"):
 
 def test_updates_versions_and_hashes(world):
     world.upstream.commit(version="2", digest=B)
-    head = world.upstream.commit(version="3.0.r1+g12", digest=A)
+    head = world.upstream.commit(version="10", digest=A)
     (done,) = world.update()
-    assert done.version == "3.0.r1+g12-1"
+    assert done.version == "10-1"
     assert len(done.commits) == 2
     assert world.pin == head
     assert world.git("status", "--porcelain") == ""
     message = world.git("log", "-1", "--format=%B")
-    assert message.startswith("Update foo to 3.0.r1+g12-1\n")
+    assert message.startswith("Update foo to 10-1\n")
     assert "#1" not in message and "skip ci" not in message
     assert world.update() == [] and world.reports == {}
 
@@ -303,6 +306,49 @@ def test_invalid_maintainers_file(world, text):
     (world.root / "aur-maintainers.yaml").write_text(text)
     with pytest.raises(Error, match="lists of accounts"):
         load_maintainers(world.repo.config)
+
+
+def test_refreshing_maintainers(world, monkeypatch):
+    def refresh(accounts):
+        monkeypatch.setattr("archrepo.update.fetch_maintainers", lambda names: {name: accounts for name in names})
+        return refresh_maintainers(world.repo.config, "foo")
+
+    recorded = ["alice", "bob", "carol"]
+    for accounts in (recorded, None):
+        refresh(accounts)
+        assert load_maintainers(world.repo.config) == {"foo": recorded}
+        assert world.git("status", "--porcelain") == ""
+    assert refresh(["dave"]) == "maintainers changed from alice, bob, carol to dave"
+    assert load_maintainers(world.repo.config) == {"foo": ["dave"]}
+    assert world.generated == 0
+
+
+def test_downgrade(world):
+    world.upstream.commit(version="0")
+    assert world.rejected("does not increase the version from 1-1 to 0-1")
+
+
+def test_downgrade_hidden_between_good_commits(world):
+    for version in ("3", "2", "4"):
+        world.upstream.commit(version=version)
+    assert world.rejected("from 3-1 to 2-1")
+
+
+def test_new_hash_for_the_same_version(world):
+    world.upstream.commit(digest=B)
+    assert world.rejected("does not increase the version")
+
+
+def test_fixed_srcinfo_needs_no_new_version(world):
+    world.upstream.commit(version="2", info="wrong")
+    world.upstream.commit(version="2")
+    assert world.update()
+
+
+def test_signed_commits_may_downgrade(world, keys):
+    trust(world, keys, "good.asc")
+    sign(world, keys, "good", version="0")
+    assert world.update()
 
 
 def test_orphaned(world):
@@ -439,3 +485,45 @@ def test_hash_outside_of_sums_is_not_harmless():
 def test_placeholders_cannot_be_faked():
     with pytest.raises(Error, match="NUL"):
         is_harmless(OLD, OLD.replace(A, "\x0064\0"))
+
+
+@pytest.mark.parametrize("old, new, expected", [
+    ("1.9", "1.10", 1), ("1.0", "1.0.1", 1), ("1.0rc1", "1.0", 1), ("1.0", "1.0rc1", -1), ("1.0", "1.0", 0),
+    ("1.01", "1.1", 0), ("1.a", "1.1", 1), ("1.1", "1.a", -1), ("2", "1.9", -1), ("1.0", "1_0", 0),
+])
+def test_vercmp(old, new, expected):
+    assert vercmp(old, new) == expected
+    assert vercmp(new, old) == -expected
+
+
+@pytest.mark.parametrize("old, new, same", [
+    ("1.2.3", "1.2.4", True),
+    ("1.2.3", "1.3", True),
+    ("9", "10", True),
+    ("2025.01", "2026.12", True),
+    ("17.0.1+12", "17.0.2+3", True),
+    ("1.2.3", A[:40], False),
+    ("1.2.3", "1234567", False),  # commit ids may consist of digits
+    ("12", "1234567", False),
+    ("1.2.3", "main", False),
+    ("1.2.3", "1.2.3.r5.g1234567", False),
+    ("1.2.3", "2024.1.1", False),
+    ("1.2.3", "1.2.3+1", False),
+])
+def test_same_format(old, new, same):
+    assert same_format(old, new) == same
+
+
+@pytest.mark.parametrize("old, new, reason", [
+    ("pkgver=1\npkgrel=2\n", "pkgver=1\npkgrel=1\n", "does not increase"),
+    ("epoch=1\npkgver=1\n", "epoch=2\npkgver=2\n", "epoch"),
+    ("pkgver=1\npkgver=1\n", "pkgver=2\npkgver=1\n", "more than once"),
+])
+def test_unacceptable_versions(old, new, reason):
+    with pytest.raises(Rejected, match=reason):
+        check_version(old, new)
+
+
+def test_acceptable_versions():
+    check_version("pkgver=2\npkgrel=3\n", "pkgver=3\npkgrel=1\n")
+    check_version("pkgver=$_v\npkgrel=1\n", "pkgver=$_v\npkgrel=2\n")

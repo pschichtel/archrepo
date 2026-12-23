@@ -88,9 +88,10 @@ package still has the same maintainer and co-maintainers in the AUR, and **every
 acceptable:
 
 - **Signed** with a trusted key. Such a commit may change anything.
-- **Or harmless:** same author as the pinned commit, and only the values of `pkgver`, `pkgrel`, `epoch` and
-  the checksums change. Git commit ids in sources (`#commit=`) do not count as checksums. The author is
-  no proof of origin, anyone who may push can enter any name.
+- **Or harmless:** same author as the pinned commit, and only the values of `pkgver`, `pkgrel` and the
+  checksums change. The version must increase and keep its format, so `1.2.3` cannot become a commit id.
+  Git commit ids in sources (`#commit=`) do not count as checksums. The author is no proof of origin,
+  anyone who may push can enter any name.
 
 In both cases, `.SRCINFO` must be exactly what `makepkg --printsrcinfo` generates, and the patches must
 still apply. Anything else is shown as a notice in the workflow run and left to Renovate's pull request.
@@ -110,7 +111,17 @@ Expired keys stop working. If a key is revoked or its owner loses it, delete the
 
 **Maintainers** and co-maintainers of new packages are recorded by the first update run. If anyone is
 added, removed or swapped, all automatic updates of the package stop, even signed ones. Have a look at the
-package, then change its list in `aur-maintainers.yaml` (the maintainer comes first).
+package, then merge Renovate's pull request, or run `python -m archrepo maintainers foo` and commit.
+
+Renovate's pull requests also update that list, so a change of maintainers shows up in their diff. This only
+works with a self-hosted Renovate which allows the commands in its global configuration:
+
+```js
+allowedCommands: [
+  "^python3 -m pip install --quiet PyYAML$",
+  "^python3 -m archrepo maintainers packages/[a-z0-9@._+-]+/recipe$",
+],
+```
 
 ## Running locally
 
