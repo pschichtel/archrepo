@@ -25,11 +25,21 @@ Never edit files in the `recipe/` folder of a submodule. Use patches or `package
    updates are rejected until the maintainer fixes it; mention that.
 5. **Evaluate the commit signatures** (below) and suggest suitable keys to the user.
 6. Add the AUR maintainer to `aur-maintainers.yaml`.
-7. Build the package locally.
+7. **Ask whether the package should also be built for aarch64** (Raspberry Pis with Arch Linux ARM), and
+   say what to expect (below). If so, add it to the `packages` of aarch64 in `config.yaml`. Without a
+   clear yes it stays x86_64 only.
+8. Build the package locally, for each architecture it is enabled for.
 
-New packages are built for x86_64 only. Add them to the `packages` of aarch64 in `config.yaml` only if the
-user asks for it. Then check that the dependencies exist in Arch Linux ARM
-(`python -m archrepo plan --arch aarch64 <name>`) and that the recipe does not download x86_64 binaries.
+### Evaluating aarch64 support
+
+- Does the recipe list `aarch64` or `any`? If not, makepkg is told to ignore that, which is often enough
+  for programs built from source.
+- Do not rely on that list. Look for hard-coded architectures in the `PKGBUILD` (`amd64`, `x86_64`,
+  `x64`) in download URLs, build targets and paths. `oras` lists aarch64, but always builds for amd64.
+  Such recipes need a patch.
+- Do all dependencies exist in Arch Linux ARM? Once the package is enabled, check with
+  `python -m archrepo plan --arch aarch64 <name>`.
+- After building, check with `file` that the binaries in the package really are for aarch64.
 
 ### Evaluating commit signatures
 
