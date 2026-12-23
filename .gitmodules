@@ -122,3 +122,7 @@
 	path = packages/oras/recipe
 	url = https://aur.archlinux.org/oras.git
 	branch = master
+[submodule "telepresence2"]
+	path = packages/telepresence2/recipe
+	url = https://aur.archlinux.org/telepresence2.git
+	branch = master
