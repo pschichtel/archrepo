@@ -18,6 +18,16 @@
       automerge: false,
       separateMajorMinor: false,
       commitMessageTopic: "{{{depName}}}",
+      // Merging the PR also accepts the current AUR maintainers, a change is part of its diff.
+      // Renovate's global configuration has to allow these commands, see README.md.
+      postUpgradeTasks: {
+        commands: [
+          "python3 -m pip install --quiet PyYAML",
+          "python3 -m archrepo maintainers {{{depName}}}",
+        ],
+        fileFilters: ["aur-maintainers.yaml"],
+        installTools: { python: {} },
+      },
     },
   ],
 }
