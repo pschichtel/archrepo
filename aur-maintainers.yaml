@@ -3,7 +3,9 @@
 android-apktool: Muflone
 apachedirectorystudio: SanskritFritz
 async-profiler: incubos
+authzed-zed: pschichtel
 balena-etcher: zhullyb
+calicoctl: nltimv
 can-utils: pschichtel
 ceph: pbazaah
 conan: tiziodcaio
@@ -14,7 +16,9 @@ jdownloader2: C0rn3j
 k0sctl: pschichtel
 kubectl-cnpg: samtoxie
 kubectl-rook-ceph: harmathy
+kubelogin: intelfx
 microsandbox: pschichtel
+oras: harmathy
 pdk: avitacco
 protonup-rs: yochananmarqos
 pv-migrate: fuero
