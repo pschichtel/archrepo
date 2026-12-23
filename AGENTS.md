@@ -24,7 +24,7 @@ Never edit files in the `recipe/` folder of a submodule. Use patches or `package
 4. Check that `makepkg --printsrcinfo` prints exactly the recipe's `.SRCINFO`. Otherwise automatic
    updates are rejected until the maintainer fixes it; mention that.
 5. **Evaluate the commit signatures** (below) and suggest suitable keys to the user.
-6. Add the AUR maintainer to `aur-maintainers.yaml`.
+6. Add the AUR maintainer and co-maintainers to `aur-maintainers.yaml`, the maintainer first.
 7. **Ask whether the package should also be built for aarch64** (Raspberry Pis with Arch Linux ARM), and
    say what to expect (below). If so, add it to the `packages` of aarch64 in `config.yaml`. Without a
    clear yes it stays x86_64 only.

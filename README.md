@@ -83,13 +83,14 @@ A package is built when its **build key** changes: the content of the recipe, it
 ## Automatic updates
 
 Every hour from 07:17 to 22:17 (Europe/Berlin), the workflow *Update recipes* moves pinned recipes to
-their newest upstream commit, pushes that to `master` and starts the build. It does this only if
-**every** new commit is acceptable:
+their newest upstream commit, pushes that to `master` and starts the build. It does this only if the
+package still has the same maintainer and co-maintainers in the AUR, and **every** new commit is
+acceptable:
 
 - **Signed** with a trusted key. Such a commit may change anything.
-- **Or harmless:** same author as the pinned commit, same AUR maintainer as in `aur-maintainers.yaml`,
-  and only the values of `pkgver`, `pkgrel`, `epoch` and the checksums change. Git commit ids in
-  sources (`#commit=`) do not count as checksums.
+- **Or harmless:** same author as the pinned commit, and only the values of `pkgver`, `pkgrel`, `epoch` and
+  the checksums change. Git commit ids in sources (`#commit=`) do not count as checksums. The author is
+  no proof of origin, anyone who may push can enter any name.
 
 In both cases, `.SRCINFO` must be exactly what `makepkg --printsrcinfo` generates, and the patches must
 still apply. Anything else is shown as a notice in the workflow run and left to Renovate's pull request.
@@ -107,8 +108,9 @@ python -m archrepo update foo           # commit the update locally
 
 Expired keys stop working. If a key is revoked or its owner loses it, delete the file.
 
-**Maintainers** of new packages are recorded by the first update run. If a maintainer changes, unsigned
-updates stop. Have a look at the package, then change the name in `aur-maintainers.yaml`.
+**Maintainers** and co-maintainers of new packages are recorded by the first update run. If anyone is
+added, removed or swapped, all automatic updates of the package stop, even signed ones. Have a look at the
+package, then change its list in `aur-maintainers.yaml` (the maintainer comes first).
 
 ## Running locally
 

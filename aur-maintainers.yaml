@@ -1,34 +1,34 @@
-# AUR account maintaining each package. Automatic updates stop when it changes.
-# To accept a new maintainer, change the name here.
-android-apktool: Muflone
-apachedirectorystudio: SanskritFritz
-async-profiler: incubos
-authzed-zed: pschichtel
-balena-etcher: zhullyb
-calicoctl: nltimv
-can-utils: pschichtel
-ceph: pbazaah
-conan: tiziodcaio
-docker-credential-secretservice: bertptrs
-droidcam-obs-plugin: galuise
-java25-openjfx: A_Bart
-jdownloader2: C0rn3j
-k0sctl: pschichtel
-kubectl-cnpg: samtoxie
-kubectl-rook-ceph: harmathy
-kubelogin: intelfx
-microsandbox: pschichtel
-oras: harmathy
-pdk: avitacco
-protonup-rs: yochananmarqos
-pv-migrate: fuero
-qtqr: VorpalWay
-remmina-plugin-rdesktop: Muflone
-scala: isomarcte
-scala-dotty: envolution
-shrinkpdf: thibautmerle
-teams-for-linux: pschichtel
-telepresence2: xiayesuifeng
-vim-puppet: hcartiaux
-yay: jguer
-yubico-authenticator: yochananmarqos
+# AUR accounts of each package: the maintainer, followed by the co-maintainers.
+# All automatic updates of a package stop when they change. To accept that, change them here.
+android-apktool: [Muflone]
+apachedirectorystudio: [SanskritFritz]
+async-profiler: [incubos]
+authzed-zed: [pschichtel]
+balena-etcher: [zhullyb, Clansty, d3m3vilurr, lilac, sukanka]
+calicoctl: [nltimv]
+can-utils: [pschichtel]
+ceph: [pbazaah]
+conan: [tiziodcaio]
+docker-credential-secretservice: [bertptrs]
+droidcam-obs-plugin: [galuise]
+java25-openjfx: [A_Bart]
+jdownloader2: [C0rn3j]
+k0sctl: [pschichtel]
+kubectl-cnpg: [samtoxie]
+kubectl-rook-ceph: [harmathy]
+kubelogin: [intelfx]
+microsandbox: [pschichtel, Dominiquini]
+oras: [harmathy]
+pdk: [avitacco]
+protonup-rs: [yochananmarqos]
+pv-migrate: [fuero]
+qtqr: [VorpalWay]
+remmina-plugin-rdesktop: [Muflone]
+scala: [isomarcte]
+scala-dotty: [envolution]
+shrinkpdf: [thibautmerle]
+teams-for-linux: [pschichtel]
+telepresence2: [xiayesuifeng, cwrau]
+vim-puppet: [hcartiaux]
+yay: [jguer]
+yubico-authenticator: [yochananmarqos]

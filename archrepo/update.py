@@ -1,7 +1,8 @@
 """Moves pinned recipes to newer upstream commits if these are known to be harmless.
 
-Every new commit must either be signed with a trusted key, or come from the same author and
-maintainer and change nothing but versions and hashes. Everything else is left to a pull request.
+The package must still have the same maintainers in the AUR. Every new commit must either be signed
+with a trusted key, or come from the same author and change nothing but versions and hashes.
+Everything else is left to a pull request.
 """
 
 import json
@@ -26,8 +27,8 @@ from .util import Error, run
 AUR = "https://aur.archlinux.org"
 MAINTAINERS = "aur-maintainers.yaml"
 MAINTAINERS_HEADER = """\
-# AUR account maintaining each package. Automatic updates stop when it changes.
-# To accept a new maintainer, change the name here.
+# AUR accounts of each package: the maintainer, followed by the co-maintainers.
+# All automatic updates of a package stop when they change. To accept that, change them here.
 """
 
 VERSION = re.compile(
@@ -183,32 +184,48 @@ def check_unsigned(repo: Path, commit: str, author: str) -> None:
 # Maintainers
 
 
-def fetch_maintainers(names: dict[str, str]) -> dict[str, str | None]:
-    """Current AUR maintainers. Takes and returns recipes, looked up by one of their packages."""
+def fetch_maintainers(names: dict[str, str]) -> dict[str, list[str] | None]:
+    """Current AUR maintainer and co-maintainers, None for orphans.
+
+    Takes and returns recipes, looked up by one of their packages.
+    """
     data = urllib.parse.urlencode([("arg[]", package) for package in names.values()]).encode()
     request = urllib.request.Request(f"{AUR}/rpc/v5/info", data, {"User-Agent": "archrepo"})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             results = json.load(response)["results"]
-        found = {entry["PackageBase"]: entry.get("Maintainer") for entry in results}
+        found = {
+            entry["PackageBase"]: [entry["Maintainer"], *sorted(entry.get("CoMaintainers") or [])]
+            for entry in results if entry["Maintainer"]
+        }
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise Error(f"cannot get maintainers from the AUR: {e}") from e
     return {name: found.get(name) for name in names}
 
 
-def load_maintainers(config: Config) -> dict[str, str]:
+def load_maintainers(config: Config) -> dict[str, list[str]]:
     path = config.root / MAINTAINERS
     try:
         data = (yaml.safe_load(path.read_text()) if path.exists() else None) or {}
     except yaml.YAMLError as e:
         raise Error(f"{path}: {e}") from e
-    if not isinstance(data, dict) or not all(isinstance(v, str) for pair in data.items() for v in pair):
-        raise Error(f"{path}: expected package names and accounts (quote numbers)")
+    if not isinstance(data, dict) or not all(
+        isinstance(name, str) and isinstance(accounts, list) and accounts
+        and all(isinstance(account, str) for account in accounts)
+        for name, accounts in data.items()
+    ):
+        raise Error(f"{path}: expected package names and lists of accounts (quote numbers)")
     return data
 
 
-def save_maintainers(config: Config, maintainers: dict[str, str]) -> None:
-    (config.root / MAINTAINERS).write_text(MAINTAINERS_HEADER + yaml.safe_dump(maintainers))
+def save_maintainers(config: Config, maintainers: dict[str, list[str]]) -> None:
+    text = yaml.safe_dump(maintainers, default_flow_style=None, width=1000)
+    (config.root / MAINTAINERS).write_text(MAINTAINERS_HEADER + text)
+
+
+def maintainers_changed(old: list[str], new: list[str]) -> bool:
+    """The first one is the maintainer, the order of the others does not matter."""
+    return old[0] != new[0] or set(old) != set(new)
 
 
 # Finding and applying updates
@@ -260,9 +277,7 @@ def _check_out(config: Config, module: Candidate) -> Path:
     return recipe
 
 
-def _check_commits(
-    config: Config, candidate: Candidate, repo: Path, maintainer_problem: Callable[[], str | None]
-) -> list[tuple[str, str]]:
+def _check_commits(config: Config, candidate: Candidate, repo: Path) -> list[tuple[str, str]]:
     ancestor = ["git", "-C", str(repo), "merge-base", "--is-ancestor", candidate.pin, candidate.head]
     if subprocess.run(ancestor, capture_output=True).returncode != 0:
         raise Rejected("the pinned commit is not part of the branch anymore")
@@ -277,8 +292,6 @@ def _check_commits(
                 check_unsigned(repo, commit, author)
             except Rejected as e:
                 raise Rejected(f"commit {commit[:10]} {e}") from e
-            if problem := maintainer_problem():
-                raise Rejected(problem)
             accepted.append((commit, "only versions and hashes"))
     return accepted
 
@@ -317,7 +330,7 @@ def update(
     dry_run: bool,
     generate: Callable[[list[Recipe]], dict[str, str]],
     report: Callable[[str, str], None],
-    get_maintainers: Callable[[dict[str, str]], dict[str, str | None]] = fetch_maintainers,
+    get_maintainers: Callable[[dict[str, str]], dict[str, list[str] | None]] = fetch_maintainers,
 ) -> list[Update]:
     """Commit all acceptable updates. Calls report(package, reason) for those that are not."""
     known = package_names(config)
@@ -335,8 +348,8 @@ def update(
 
     maintainers = load_maintainers(config)
     new = [m for m in modules if m.from_aur and m.name not in maintainers]
-    current: dict[str, str | None] = {}
-    maintainers_error = "the AUR maintainer is unknown"
+    current: dict[str, list[str] | None] = {}
+    maintainers_error = "the AUR maintainers are unknown"
     wanted = {m.name: m for m in [*new, *candidates] if m.from_aur}
     if wanted:
         packages = {}
@@ -355,8 +368,8 @@ def update(
     recorded = {m.name: current[m.name] for m in new if current.get(m.name)}
     if recorded:
         maintainers |= recorded
-        for name, account in recorded.items():
-            print(f"{name}: maintained by {account}", flush=True)
+        for name, accounts in recorded.items():
+            print(f"{name}: maintained by {', '.join(accounts)}", flush=True)
         if not dry_run:
             if git(config.root, "status", "--porcelain", "--", MAINTAINERS):
                 raise Error(f"{MAINTAINERS} has uncommitted changes")
@@ -368,24 +381,21 @@ def update(
     updates = []
     for candidate in candidates:
         name = candidate.name
-
-        def maintainer_problem() -> str | None:
-            if not candidate.from_aur:
-                return None
-            if name not in current:
-                return maintainers_error
-            if current[name] is None:
-                return "the package has no AUR maintainer"
-            if current[name] != maintainers.get(name):
-                return f"the AUR maintainer changed from {maintainers.get(name)} to {current[name]}"
-            return None
-
         repo = None
         accepted = False
         try:
+            # Also for signed commits: whoever took over may have pushed something in between.
+            if candidate.from_aur:
+                if name not in current:
+                    raise Rejected(maintainers_error)
+                if not (accounts := current[name]):
+                    raise Rejected("the package has no AUR maintainer")
+                if maintainers_changed(maintainers[name], accounts):
+                    raise Rejected(f"the AUR maintainers changed from {', '.join(maintainers[name])} "
+                                   f"to {', '.join(accounts)}")
             repo = _check_out(config, candidate)
             git(repo, "fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "origin", candidate.head)
-            commits = _check_commits(config, candidate, repo, maintainer_problem)
+            commits = _check_commits(config, candidate, repo)
             git(repo, "checkout", "--quiet", "--detach", candidate.head)
             version = _check_recipe(config, name, repo, generate)
             result = Update(name, version, commits)

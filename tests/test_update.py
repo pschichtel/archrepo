@@ -1,3 +1,5 @@
+import io
+import json
 import os
 import shutil
 import subprocess
@@ -6,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from archrepo.update import is_harmless, load_maintainers, update
+from archrepo.update import fetch_maintainers, is_harmless, load_maintainers, update
 from archrepo.util import Error
 
 A, B = "a" * 64, "b" * 64
@@ -67,7 +69,7 @@ class World:
     def __init__(self, repo, upstream):
         self.repo, self.upstream = repo, upstream
         self.root = repo.root
-        self.maintainer: str | None = "alice"
+        self.maintainers: list[str] | None = ["alice", "bob", "carol"]
         self.reports: dict[str, str] = {}
         self.generated = 0
 
@@ -78,7 +80,7 @@ class World:
     def update(self, dry_run=False):
         self.reports = {}
         return update(self.repo.config, [], dry_run, self.generate, self.reports.__setitem__,
-                      lambda names: {name: self.maintainer for name in names})
+                      lambda names: {name: self.maintainers for name in names})
 
     def git(self, *args):
         return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True,
@@ -251,8 +253,8 @@ def test_rewritten_history(world):
 
 def test_maintainer_changed_and_confirmed(world):
     head = world.upstream.commit(version="2")
-    world.maintainer = "mallory"
-    assert world.rejected("changed from alice to mallory")
+    world.maintainers = ["mallory", "bob", "carol"]
+    assert world.rejected("changed from alice, bob, carol to mallory, bob, carol")
     file = world.root / "aur-maintainers.yaml"
     file.write_text(file.read_text().replace("alice", "mallory"))
     world.git("commit", "-qam", "accept")
@@ -260,9 +262,52 @@ def test_maintainer_changed_and_confirmed(world):
     assert world.pin == head
 
 
+@pytest.mark.parametrize("accounts", [
+    ["alice", "bob", "carol", "mallory"],
+    ["alice", "bob"],
+    ["alice", "bob", "mallory"],
+    ["bob", "alice", "carol"],
+])
+@pytest.mark.parametrize("signed", [False, True])
+def test_any_change_of_maintainers_stops_updates(world, keys, accounts, signed):
+    if signed:
+        trust(world, keys, "good.asc")
+        sign(world, keys, "good", version="2")
+    else:
+        world.upstream.commit(version="2")
+    world.maintainers = accounts
+    assert world.rejected("the AUR maintainers changed")
+    assert world.generated == 0
+
+
+def test_order_of_co_maintainers_does_not_matter(world):
+    world.upstream.commit(version="2")
+    world.maintainers = ["alice", "carol", "bob"]
+    assert world.update()
+
+
+def test_fetching_maintainers(monkeypatch):
+    results = [
+        {"PackageBase": "one", "Maintainer": "alice"},
+        {"PackageBase": "two", "Maintainer": "alice", "CoMaintainers": ["carol", "bob"]},
+        {"PackageBase": "orphan", "Maintainer": None, "CoMaintainers": ["bob"]},
+    ]
+    monkeypatch.setattr("urllib.request.urlopen",
+                        lambda *_, **__: io.BytesIO(json.dumps({"results": results}).encode()))
+    assert fetch_maintainers({name: name for name in ("one", "two", "orphan", "gone")}) == {
+        "one": ["alice"], "two": ["alice", "bob", "carol"], "orphan": None, "gone": None}
+
+
+@pytest.mark.parametrize("text", ["foo: alice", "foo: []", "foo: [1]", "[foo]"])
+def test_invalid_maintainers_file(world, text):
+    (world.root / "aur-maintainers.yaml").write_text(text)
+    with pytest.raises(Error, match="lists of accounts"):
+        load_maintainers(world.repo.config)
+
+
 def test_orphaned(world):
     world.upstream.commit(version="2")
-    world.maintainer = None
+    world.maintainers = None
     assert world.rejected("has no AUR maintainer")
 
 
@@ -276,8 +321,8 @@ def test_maintainers_unavailable(world):
     assert world.reports["foo"] == "AUR is down"
 
 
-def test_maintainer_is_recorded(world):
-    assert load_maintainers(world.repo.config) == {"foo": "alice"}
+def test_maintainers_are_recorded(world):
+    assert load_maintainers(world.repo.config) == {"foo": ["alice", "bob", "carol"]}
     assert world.git("log", "-1", "--format=%s") == "Record AUR maintainers of foo"
 
 
@@ -321,7 +366,6 @@ def test_patch_that_no_longer_applies(world):
 @pytest.mark.parametrize("directory", ["trusted-keys", "packages/foo/trusted-keys"])
 def test_trusted_signature_allows_everything(world, keys, key, file, directory):
     trust(world, keys, file, directory)
-    world.maintainer = "somebody"
     (world.upstream.path / "foo.install").write_text("x")
     head = sign(world, keys, key, version="2", package="something else", author=("X", "x@example.org"))
     (done,) = world.update()
