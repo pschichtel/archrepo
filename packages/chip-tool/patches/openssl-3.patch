@@ -1,0 +1,23 @@
+The OpenSSL 4 fix is not in 1.6.1.0: https://github.com/project-chip/connectedhomeip/pull/73971
+Remove this patch once a release contains it.
+
+--- a/PKGBUILD
++++ b/PKGBUILD
+@@ -5,7 +5,7 @@
+ arch=('x86_64' 'aarch64')
+ url="https://github.com/project-chip/connectedhomeip"
+ license=('Apache')
+-depends=('dbus' 'openssl' 'avahi' 'zlib')
++depends=('dbus' 'openssl-3' 'avahi' 'zlib')
+ makedepends=('git' 'glib2-devel' 'gcc' 'make' 'pkgconf' 'python' 'python-virtualenv' 'ninja' 'gn')
+ source=('libwebsockets-gcc15.patch')
+ sha256sums=('SKIP')
+@@ -54,6 +54,8 @@
+ 
+   export PATH="${toolchain_bin}:$PATH"
+ 
++  # chip-tool does not support OpenSSL 4 yet
++  export PKG_CONFIG_PATH=/usr/lib/openssl-3/pkgconfig
+   gn gen --check --fail-on-unused-args --root="examples/chip-tool" out/host
+   ninja -C out/host -j1
+ }
