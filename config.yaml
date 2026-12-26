@@ -24,6 +24,7 @@ architectures:
     mirror: null
     packages:
       - can-utils
+      - chip-tool
       - docker-credential-secretservice
       - teams-for-linux
       - yay

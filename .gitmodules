@@ -130,3 +130,7 @@
 	path = packages/kopia/recipe
 	url = https://aur.archlinux.org/kopia.git
 	branch = master
+[submodule "chip-tool"]
+	path = packages/chip-tool/recipe
+	url = https://aur.archlinux.org/chip-tool.git
+	branch = master

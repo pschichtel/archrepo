@@ -1,0 +1,2 @@
+# The recipe compiles with a single job (ninja -j1).
+timeout_minutes: 330
