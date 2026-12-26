@@ -1,0 +1,98 @@
+{
+ "failed": {},
+ "packages": {
+  "can-utils": {
+   "files": [
+    {
+     "filename": "can-utils-2025.01-3-aarch64.pkg.tar.zst",
+     "pkgname": "can-utils",
+     "sha256": "0680c18d6e2d85bca7b0167c9299fa3a42736ac8d950625c08ea9fa27f12bb80",
+     "size": 246025,
+     "version": "2025.01-3"
+    }
+   ],
+   "key": "2355064a653b66a40d5f",
+   "name": "can-utils",
+   "setup": "",
+   "srcinfo": "pkgbase = can-utils\n\tpkgdesc = Linux-CAN / SocketCAN user space applications\n\tpkgver = 2025.01\n\tpkgrel = 3\n\turl = https://github.com/linux-can/can-utils\n\tarch = x86_64\n\tarch = armv6h\n\tarch = armv7h\n\tarch = aarch64\n\tarch = riscv64\n\tlicense = GPL-2.0-only\n\tmakedepends = git\n\tmakedepends = cmake\n\tmakedepends = ninja\n\tconflicts = can-utils-git\n\tsource = git+https://github.com/linux-can/can-utils.git#commit=01083a64ebf28cc716efe2d2fd51c141042ae34b\n\tsha256sums = 974ab7b17437d1e9d45b1db4e2ae4142bd3d7c167cdd9deb9efdc59a94173b21\n\npkgname = can-utils\n"
+  },
+  "chip-tool": {
+   "files": [
+    {
+     "filename": "chip-tool-1.6.1.0-1-aarch64.pkg.tar.zst",
+     "pkgname": "chip-tool",
+     "sha256": "4e8ebc16ee48ff44863031da312f77d202031a163f01f606c5097e6555b0e314",
+     "size": 3235282,
+     "version": "1.6.1.0-1"
+    }
+   ],
+   "key": "ecbc6d1a14c29a1a46f5",
+   "name": "chip-tool",
+   "setup": "",
+   "srcinfo": "pkgbase = chip-tool\n\tpkgdesc = Matter CLI tool (chip-tool) from Project CHIP\n\tpkgver = 1.6.1.0\n\tpkgrel = 1\n\turl = https://github.com/project-chip/connectedhomeip\n\tarch = x86_64\n\tarch = aarch64\n\tlicense = Apache\n\tmakedepends = git\n\tmakedepends = glib2-devel\n\tmakedepends = gcc\n\tmakedepends = make\n\tmakedepends = pkgconf\n\tmakedepends = python\n\tmakedepends = python-virtualenv\n\tmakedepends = ninja\n\tmakedepends = gn\n\tdepends = dbus\n\tdepends = openssl-3\n\tdepends = avahi\n\tdepends = zlib\n\tsource = libwebsockets-gcc15.patch\n\tsha256sums = SKIP\n\npkgname = chip-tool\n"
+  },
+  "docker-credential-secretservice": {
+   "files": [
+    {
+     "filename": "docker-credential-secretservice-0.9.13-1-aarch64.pkg.tar.zst",
+     "pkgname": "docker-credential-secretservice",
+     "sha256": "b49430c0fa224045153f5a71b2e5e59a024ef6f98dbcbd3f9f0d269a9624b5eb",
+     "size": 1071603,
+     "version": "0.9.13-1"
+    }
+   ],
+   "key": "df6eb35aa8a9c55c2922",
+   "name": "docker-credential-secretservice",
+   "setup": "",
+   "srcinfo": "pkgbase = docker-credential-secretservice\n\tpkgdesc = program to use secretservice to keep Docker credentials safe\n\tpkgver = 0.9.13\n\tpkgrel = 1\n\turl = https://github.com/docker/docker-credential-helpers\n\tinstall = docker-credential-secretservice.install\n\tarch = x86_64\n\tarch = i686\n\tarch = aarch64\n\tlicense = MIT\n\tmakedepends = git\n\tmakedepends = go\n\tdepends = libsecret\n\tsource = git+https://github.com/docker/docker-credential-helpers#tag=v0.9.13\n\tb2sums = ef718282f76e167f9e003353f982b8963a7413c0c2bb417facad9d4f05f43300b46189fba017b998f402519fe4bfc237b7559e98da225ae1230dd2e1043842ad\n\npkgname = docker-credential-secretservice\n"
+  },
+  "teams-for-linux": {
+   "files": [
+    {
+     "filename": "teams-for-linux-2.36.0-1-aarch64.pkg.tar.zst",
+     "pkgname": "teams-for-linux",
+     "sha256": "3d45bbea5278452861f7a4448ab7913750d162d00a7ae9db2d172cd577992136",
+     "size": 136666821,
+     "version": "2.36.0-1"
+    }
+   ],
+   "key": "22504b582d4ca7400ee8",
+   "name": "teams-for-linux",
+   "setup": "",
+   "srcinfo": "pkgbase = teams-for-linux\n\tpkgdesc = Unofficial Microsoft Teams client for Linux using Electron.\n\tpkgver = 2.36.0\n\tpkgrel = 1\n\turl = https://github.com/IsmaelMartinez/teams-for-linux\n\tarch = aarch64\n\tarch = armv7h\n\tarch = i686\n\tarch = x86_64\n\tlicense = GPL-3.0-only\n\tmakedepends = nodejs>=18\n\tmakedepends = node-gyp\n\tmakedepends = npm\n\tdepends = gtk3\n\tdepends = libxss\n\tdepends = nss\n\toptdepends = libfido2: WebAuthn with FIDO2 devices\n\tsource = teams-for-linux-2.36.0.tar.gz::https://github.com/IsmaelMartinez/teams-for-linux/archive/v2.36.0.tar.gz\n\tsource = teams-for-linux.desktop\n\tsha256sums = 94fc253d0ceefa18c1543fd6bfa5b4ad7cb3f2cd252a13ff4e41fdcbf740a759\n\tsha256sums = e67c98084736f797c575970935dd773b5c348ea3d9522bc5db733a92361fc05e\n\npkgname = teams-for-linux\n"
+  },
+  "yay": {
+   "files": [
+    {
+     "filename": "yay-13.1.1-1-aarch64.pkg.tar.zst",
+     "pkgname": "yay",
+     "sha256": "26ef10d44bbfe34caecd323943a312a43c919fab9d7702b6a234ab074c6097ec",
+     "size": 4429489,
+     "version": "13.1.1-1"
+    }
+   ],
+   "key": "ebecfe21dfa985416863",
+   "name": "yay",
+   "setup": "",
+   "srcinfo": "pkgbase = yay\n\tpkgdesc = Yet another yogurt. Pacman wrapper and AUR helper written in go.\n\tpkgver = 13.1.1\n\tpkgrel = 1\n\turl = https://github.com/Jguer/yay\n\tarch = i686\n\tarch = pentium4\n\tarch = x86_64\n\tarch = arm\n\tarch = armv7h\n\tarch = armv6h\n\tarch = aarch64\n\tarch = riscv64\n\tlicense = GPL-3.0-or-later\n\tmakedepends = go>=1.27\n\tdepends = pacman>6.1\n\tdepends = git\n\toptdepends = sudo: privilege elevation\n\toptdepends = doas: privilege elevation\n\toptions = !lto\n\tsource = yay-13.1.1.tar.gz::https://github.com/Jguer/yay/archive/v13.1.1.tar.gz\n\tsha256sums = 5a237620eba62a57f262b4d77b37850cea4fa0beda474c9d3673956a5314a093\n\npkgname = yay\n"
+  },
+  "yubico-authenticator": {
+   "files": [
+    {
+     "filename": "yubico-authenticator-7.5.2-1-aarch64.pkg.tar.zst",
+     "pkgname": "yubico-authenticator",
+     "sha256": "39f1337c5dd1bfc93c0fa35a4019f910317e4718b8e0d723cbc204f03c9b122a",
+     "size": 17435246,
+     "version": "7.5.2-1"
+    }
+   ],
+   "key": "ac9b32e9944fe87665e8",
+   "name": "yubico-authenticator",
+   "setup": "",
+   "srcinfo": "pkgbase = yubico-authenticator\n\tpkgdesc = Yubico Authenticator for Desktop\n\tpkgver = 7.5.2\n\tpkgrel = 1\n\turl = https://developers.yubico.com/yubioath-flutter\n\tarch = x86_64\n\tarch = aarch64\n\tlicense = Apache-2.0\n\tmakedepends = cargo\n\tmakedepends = cargo-about\n\tmakedepends = clang\n\tmakedepends = cmake\n\tmakedepends = desktop-file-utils\n\tmakedepends = fvm\n\tmakedepends = git\n\tmakedepends = imagemagick\n\tmakedepends = ninja\n\tmakedepends = patchelf\n\tdepends = ccid\n\tdepends = dbus\n\tdepends = gtk3\n\tdepends = libepoxy\n\tdepends = libgcc\n\tdepends = libnotify\n\tdepends = libstdc++\n\tdepends = libx11\n\tdepends = libxi\n\tdepends = pcsclite\n\tdepends = systemd-libs\n\tsource = git+https://github.com/Yubico/yubioath-flutter.git#tag=7.5.2?signed\n\tsource = git+https://github.com/Yubico/yubikey-manager.git\n\tvalidpgpkeys = 20EE325B86A81BCBD3E56798F04367096FBA95E8\n\tvalidpgpkeys = C28ED3753F01B4B097A1B306948B29C5F1E063ED\n\tvalidpgpkeys = AF511D2CBC0F973E5D308054325C8E4AE2E6437D\n\tsha256sums = 859db05fcf772d0d3e16b2dfa13b4042a98351a674281befee2596713cc9d6a6\n\tsha256sums = SKIP\n\npkgname = yubico-authenticator\n"
+  }
+ },
+ "unreferenced": {
+  "teams-for-linux-2.35.1-1-aarch64.pkg.tar.zst": 1798290586.1531625
+ }
+}

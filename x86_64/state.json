@@ -1,0 +1,792 @@
+{
+ "failed": {},
+ "packages": {
+  "android-apktool": {
+   "files": [
+    {
+     "filename": "android-apktool-3.0.3-2-any.pkg.tar.zst",
+     "pkgname": "android-apktool",
+     "sha256": "3167eb265bda88387dc56cc627e8ba314a095b5c36cd67e98619128a856a5191",
+     "size": 21858646,
+     "version": "3.0.3-2"
+    }
+   ],
+   "key": "43464bbe53636142c494",
+   "name": "android-apktool",
+   "setup": "",
+   "srcinfo": "pkgbase = android-apktool\n\tpkgdesc = A tool for reengineering Android apk files\n\tpkgver = 3.0.3\n\tpkgrel = 2\n\turl = https://github.com/iBotPeaches/Apktool\n\tarch = any\n\tlicense = Apache-2.0\n\tmakedepends = java-environment=25\n\tmakedepends = gradle\n\tdepends = java-runtime\n\tsource = android-apktool-3.0.3.tar.gz::https://github.com/iBotPeaches/Apktool/archive/refs/tags/v3.0.3.tar.gz\n\tsha256sums = 22b577d080ca53381c61cbeade7d80ff7a5f365faeb469ec80b2bce6bdd1f763\n\npkgname = android-apktool\n"
+  },
+  "apachedirectorystudio": {
+   "files": [
+    {
+     "filename": "apachedirectorystudio-2.0.0.v20210717.17-2-x86_64.pkg.tar.zst",
+     "pkgname": "apachedirectorystudio",
+     "sha256": "5bbc1024d5b1e562b746355b60418305b88b6e1cd449a008548f17602c489d7a",
+     "size": 138075617,
+     "version": "2.0.0.v20210717.17-2"
+    }
+   ],
+   "key": "bcc58077695b504939c9",
+   "name": "apachedirectorystudio",
+   "setup": "",
+   "srcinfo": "pkgbase = apachedirectorystudio\n\tpkgdesc = Eclipse based LDAP browser and directory client\n\tpkgver = 2.0.0.v20210717.17\n\tpkgrel = 2\n\turl = https://directory.apache.org/studio/\n\tarch = x86_64\n\tlicense = Apache\n\tdepends = java-runtime>=11\n\tdepends = python\n\tdepends = libsecret\n\tsource = apachedirectorystudio.desktop\n\tsource = apachedirectorystudio.png\n\tsha256sums = d8c2b2b4bc29de8d5dca34b6f9f1ff1a8716f91cf132d76232a9a133a95c6e68\n\tsha256sums = 400929c64547773a1bba1c82f7c12f9cd55f2a68b43f5fcebc3c4d07cbe6549b\n\tsource_x86_64 = https://dlcdn.apache.org/directory/studio/2.0.0.v20210717-M17/ApacheDirectoryStudio-2.0.0.v20210717-M17-linux.gtk.x86_64.tar.gz\n\tsha256sums_x86_64 = 24764eff94ad3a257a899d34f9933276af0d201fba9017d6737558b2ffd5eda7\n\npkgname = apachedirectorystudio\n"
+  },
+  "async-profiler": {
+   "files": [
+    {
+     "filename": "async-profiler-4.6-1-x86_64.pkg.tar.zst",
+     "pkgname": "async-profiler",
+     "sha256": "6168dcecdc025e8842dc12a1a60246e878877a2c80c3577ab93d1fdc62735c43",
+     "size": 470136,
+     "version": "4.6-1"
+    }
+   ],
+   "key": "b0070d35b2848593ed2f",
+   "name": "async-profiler",
+   "setup": "",
+   "srcinfo": "pkgbase = async-profiler\n\tpkgdesc = Sampling CPU and HEAP profiler for Java featuring AsyncGetCallTrace + perf_events\n\tpkgver = 4.6\n\tpkgrel = 1\n\turl = https://github.com/async-profiler/async-profiler\n\tarch = x86_64\n\tgroups = async-profiler\n\tlicense = Apache\n\tdepends = java-environment\n\tprovides = async-profiler\n\tsource = async-profiler-4.6.tar.gz::https://github.com/async-profiler/async-profiler/archive/refs/tags/v4.6.tar.gz\n\tsha256sums = f1c8d0a1afac4330d1b4d1bc911874516bc06109d1f5c87d2ff699d9ef4b39cb\n\npkgname = async-profiler\n"
+  },
+  "authzed-zed": {
+   "files": [
+    {
+     "filename": "authzed-zed-1.2.1-1-x86_64.pkg.tar.zst",
+     "pkgname": "authzed-zed",
+     "sha256": "52b7092c4af84fab8378c96f3c53e1712563398fc9a23e1a1862a354c98d0083",
+     "size": 23027907,
+     "version": "1.2.1-1"
+    }
+   ],
+   "key": "fd8a223d9ccafd14e016",
+   "name": "authzed-zed",
+   "setup": "",
+   "srcinfo": "pkgbase = authzed-zed\n\tpkgdesc = Official command-line tool for managing SpiceDB\n\tpkgver = 1.2.1\n\tpkgrel = 1\n\turl = https://github.com/authzed/zed\n\tarch = x86_64\n\tarch = armv7h\n\tarch = aarch64\n\tlicense = Apache-2.0\n\tmakedepends = git\n\tmakedepends = go\n\toptdepends = bash-completion\n\tprovides = authzed-zed\n\tsource = git+https://github.com/authzed/zed.git#commit=3ed81d1ca8301affa051a13b6a87a216b499ea7e\n\tvalidpgpkeys = 968479a1aff927e37d1a566bb5690eeebb952194\n\tsha256sums = aa40b35555cbfee5b8ab3bed9489b3ec8f0ff5878ffbf6c974f57e79888d1a6a\n\npkgname = authzed-zed\n"
+  },
+  "balena-etcher": {
+   "files": [
+    {
+     "filename": "balena-etcher-2.1.9-1-x86_64.pkg.tar.zst",
+     "pkgname": "balena-etcher",
+     "sha256": "e18cc6054e2710f0f96249dc8ffbda479d726fe11cad1654de38d43709dc55e5",
+     "size": 64508706,
+     "version": "2.1.9-1"
+    }
+   ],
+   "key": "1ae3b4a7bd34570c052e",
+   "name": "balena-etcher",
+   "setup": "",
+   "srcinfo": "pkgbase = balena-etcher\n\tpkgdesc = Flash OS images to SD cards & USB drives, safely and easily\n\tpkgver = 2.1.9\n\tpkgrel = 1\n\turl = https://balena.io/etcher\n\tarch = x86_64\n\tarch = i686\n\tarch = armv7h\n\tarch = aarch64\n\tlicense = Apache-2.0\n\tlicense = MIT\n\tmakedepends = nvm\n\tmakedepends = python\n\tmakedepends = jq\n\tmakedepends = git\n\tmakedepends = libarchive\n\tdepends = electron44\n\toptdepends = libnotify: for notifications\n\tconflicts = etcher\n\tconflicts = etcher-git\n\tconflicts = etcher-bin\n\toptions = !debug\n\toptions = !strip\n\tsource = https://github.com/balena-io/etcher/archive/refs/tags/v2.1.9.tar.gz\n\tsource = balena-etcher.desktop\n\tsource = balena-etcher\n\tsource = etcher-util\n\tsource = skip-build-util.patch\n\tsha256sums = 27819c1b62fa52546569e09c63952b4faeee9eb3f9ad2fdf0e23e7a2f1e6b842\n\tsha256sums = 6c5fb48aeb636272689c86d7cf9beea4515214636bc617a61c3e8387628b3415\n\tsha256sums = 7482eb18af030eb6d2b44850f23ecb99cd9198f642ac3b22b2f9f2ef0c8944d4\n\tsha256sums = 515006160d41edc043425c741d5c83797bd4ff5e5cf8352fbc921e97c53de078\n\tsha256sums = fe13789032dfbb26577123fc64c35445d148606f54c304fd1c75438ca09b7a54\n\npkgname = balena-etcher\n"
+  },
+  "calicoctl": {
+   "files": [
+    {
+     "filename": "calicoctl-3.32.1-1-x86_64.pkg.tar.zst",
+     "pkgname": "calicoctl",
+     "sha256": "b8daf09979de82652656b81393b46d3cda4f32914ecbe180a15c45f52de36118",
+     "size": 17927249,
+     "version": "3.32.1-1"
+    }
+   ],
+   "key": "368213d0ea87a4a65698",
+   "name": "calicoctl",
+   "setup": "",
+   "srcinfo": "pkgbase = calicoctl\n\tpkgdesc = Calico CLI tool\n\tpkgver = 3.32.1\n\tpkgrel = 1\n\turl = https://github.com/projectcalico/calico\n\tarch = x86_64\n\tlicense = Apache\n\tmakedepends = git\n\tmakedepends = go\n\tdepends = glibc\n\tsource = https://github.com/projectcalico/calico/archive/v3.32.1/calico-3.32.1.tar.gz\n\tsha256sums = ee4699f5ffff98ff53de89bd5a36e8b647f671a6b4d707638990f1097f76e2cf\n\npkgname = calicoctl\n"
+  },
+  "can-utils": {
+   "files": [
+    {
+     "filename": "can-utils-2025.01-3-x86_64.pkg.tar.zst",
+     "pkgname": "can-utils",
+     "sha256": "9502ac911361e3d6d2045707d439779c09bcae4214b002c81336f6d5c88d4620",
+     "size": 224042,
+     "version": "2025.01-3"
+    }
+   ],
+   "key": "e36d431db94998dbb592",
+   "name": "can-utils",
+   "setup": "",
+   "srcinfo": "pkgbase = can-utils\n\tpkgdesc = Linux-CAN / SocketCAN user space applications\n\tpkgver = 2025.01\n\tpkgrel = 3\n\turl = https://github.com/linux-can/can-utils\n\tarch = x86_64\n\tarch = armv6h\n\tarch = armv7h\n\tarch = aarch64\n\tarch = riscv64\n\tlicense = GPL-2.0-only\n\tmakedepends = git\n\tmakedepends = cmake\n\tmakedepends = ninja\n\tconflicts = can-utils-git\n\tsource = git+https://github.com/linux-can/can-utils.git#commit=01083a64ebf28cc716efe2d2fd51c141042ae34b\n\tsha256sums = 974ab7b17437d1e9d45b1db4e2ae4142bd3d7c167cdd9deb9efdc59a94173b21\n\npkgname = can-utils\n"
+  },
+  "ceph": {
+   "files": [
+    {
+     "filename": "ceph-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph",
+     "sha256": "eec543dade530f3583dbf3d5333842ca72f9c40e28901ba0b3fa90d116d3065b",
+     "size": 4378,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-base-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-base",
+     "sha256": "dd0f3326f4abc0c5aa94e5d552bae8a88db8c7e1fea3e5abd43b86d9fd40ceca",
+     "size": 38809,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-cephadm-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-cephadm",
+     "sha256": "530d2fbb130e857d28412fc7fe8faea76ee66e0207e77537e02c0ee01491845c",
+     "size": 1478851,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-cephfs-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-cephfs",
+     "sha256": "45b2b1b86ea7905a3b03606bfe40fc4f800166822bb5a53cdf4fe44a9fab9e47",
+     "size": 12404830,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-cli-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-cli",
+     "sha256": "6b272cd0afdc45afb9acb0ee98ea1109bac13c5120e75b195adbd9522ac38947",
+     "size": 4325,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-cluster-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-cluster",
+     "sha256": "2d25cbf408ba959ac260686a25c142a3a26cb146481b2ac6a8b0c3e2e9ed1ce8",
+     "size": 4366,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-common-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-common",
+     "sha256": "62fade314e407761d662248daf27532b85224da6e77172f9a45d25eda7981e5a",
+     "size": 20043139,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-compressor-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-compressor",
+     "sha256": "1a21c6e4d5d3887ec785123ba052f4a041ae71352692f4640f6992436ad5f471",
+     "size": 123696,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-crypto-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-crypto",
+     "sha256": "a730fcc103b8608e1830fde1c9b07b36a1f01877a24bba4580f23554fd8731b9",
+     "size": 124884,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-erasure-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-erasure",
+     "sha256": "2dafc097caf408536a4301c60bddbd8e163290eae106c7c04ebf0f2e16750c02",
+     "size": 1302704,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-libs-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-libs",
+     "sha256": "e83047c74f3a559d540d6c0c0bb37b3c66ceee873fce375410a18920d951e48f",
+     "size": 4345,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-mds-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-mds",
+     "sha256": "0b07833016522f801855319b4ef89a3f17fe1ca4e2c052e71099090762e55ae1",
+     "size": 3334219,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-mgr-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-mgr",
+     "sha256": "d0c9b40c988522d5b07ee8400f96567b813527773053aca49e9bfa08375f4a36",
+     "size": 64604848,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-mon-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-mon",
+     "sha256": "30b3456da081d8439bbcde2464db9d6dc2973373d421bd5b192b06ed49ad7a8e",
+     "size": 9887731,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-node-exporter-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-node-exporter",
+     "sha256": "57b98079c05f9f87199e5cf0b0461f8eb041c602e38a034e242c36fbf99d22c9",
+     "size": 598206,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-node-proxy-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-node-proxy",
+     "sha256": "706528067484e32df6c5fd8cd633dcb3e88245b938a0dc69cf7e7b1dc195f8f5",
+     "size": 105990,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-osd-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-osd",
+     "sha256": "6f4352b1d0bd081fc485e5064198744af8385cf182293377d91b3cac2004959d",
+     "size": 28017063,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-rados-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-rados",
+     "sha256": "5de9ca21ef3b8d4be837d42e09e1c22891d90968f3bcd41c38b4175916891b97",
+     "size": 341174,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-rbd-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-rbd",
+     "sha256": "4e3786507674de86b4f42012e297f3485db39b4e40909d639f655cc091af774b",
+     "size": 6786381,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-rgw-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-rgw",
+     "sha256": "78b781e8d15de28bbd52f3e69f599a09a3862d915c5be2374f8d4666819c654d",
+     "size": 32012431,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-test-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-test",
+     "sha256": "eb452d288502c9258cf874987b19e0309b7b7a1467524d849081ef2832e148ef",
+     "size": 6919172,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-tools-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-tools",
+     "sha256": "c72d5e92319b542c4ef3961a012701d13952361e071d31611765054401603c31",
+     "size": 5668414,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "ceph-volume-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "ceph-volume",
+     "sha256": "992ddd9798c4d988d8d8671b2d77cf4c40a037cb6fc97411331763800c5fede6",
+     "size": 365793,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "cephfs-shell-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "cephfs-shell",
+     "sha256": "f7e97c41903fbe86a1aeefc1c64a3c6adc66534ea9055bedcacb568650df77ec",
+     "size": 22411,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "cephfs-top-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "cephfs-top",
+     "sha256": "11aabf8044e055957676224a3c301a529b8a6ec3b21ad11d139064e1e33a3362",
+     "size": 16370,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "libcephfs-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "libcephfs",
+     "sha256": "7c3a11fd6b1650fd82e14a45d8415ac440c3534a83b5c2ba3c850d709d4be183",
+     "size": 847559,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "libcephsqlite-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "libcephsqlite",
+     "sha256": "80fe27d8abaea46d1fdd83b1d94ac6a32f75d17e92d0c4aeb90a69eb0bc1b391",
+     "size": 177976,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "librados-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "librados",
+     "sha256": "7e01ba1de9807dc1207a6e72915ed471e26ca61385b815a1e967737035945c2b",
+     "size": 2513437,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "librbd-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "librbd",
+     "sha256": "706458a4c359ffa1822281eb7797d21fb88cf88f54c0f96c4ff2710d41f906f5",
+     "size": 4468499,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "librgw-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "librgw",
+     "sha256": "671875bbfea316d541db56b85ab2b67a52d504e57f584319c811fc06b633d09a",
+     "size": 10208692,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "python-ceph-common-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "python-ceph-common",
+     "sha256": "336d52e14a094131b9f571fa50671cabf898a4ea3c826828d1ab86807d5980f2",
+     "size": 247103,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "python-cephfs-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "python-cephfs",
+     "sha256": "6b1a20f801ca02c1c2d9ee0a4fd0c15b4afe06050e7658122a033c8ed77571f7",
+     "size": 267484,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "python-rados-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "python-rados",
+     "sha256": "0fca2cd02110a2bc33a2cf360af6ee82db2087c296f85b2e06c2a687841976c4",
+     "size": 390688,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "python-rbd-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "python-rbd",
+     "sha256": "be25983385e81a9931f5f056ed849ed25a15f3508012dfc5b21c57cb5df7cbbb",
+     "size": 402785,
+     "version": "20.2.5-2"
+    },
+    {
+     "filename": "python-rgw-20.2.5-2-x86_64.pkg.tar.zst",
+     "pkgname": "python-rgw",
+     "sha256": "1efd1f56d7dad74a607d88d750d9c1dd33676fe9af2757e6fc4f4cec0dc42384",
+     "size": 144711,
+     "version": "20.2.5-2"
+    }
+   ],
+   "key": "5753052f593d61fb6f29",
+   "name": "ceph",
+   "setup": "",
+   "srcinfo": "pkgbase = ceph\n\tpkgdesc = Distributed, fault-tolerant storage platform delivering object, block, and file system\n\tpkgver = 20.2.5\n\tpkgrel = 2\n\turl = https://ceph.com/\n\tarch = x86_64\n\tlicense = GPL-2.0-or-later\n\tlicense = LGPL-2.1-or-later\n\tlicense = LGPL-3.0-or-later\n\tcheckdepends = inetutils\n\tcheckdepends = xmlstarlet\n\tcheckdepends = python-pycodestyle\n\tcheckdepends = python-pylint\n\tcheckdepends = python-saml\n\tcheckdepends = python-xmlsec\n\tmakedepends = bash\n\tmakedepends = boost\n\tmakedepends = boost-libs\n\tmakedepends = cmake\n\tmakedepends = coreutils\n\tmakedepends = cryptsetup\n\tmakedepends = curl\n\tmakedepends = cython\n\tmakedepends = expat\n\tmakedepends = fmt\n\tmakedepends = fuse3\n\tmakedepends = gawk\n\tmakedepends = gcc-libs\n\tmakedepends = git\n\tmakedepends = glibc\n\tmakedepends = gperf\n\tmakedepends = gperftools\n\tmakedepends = jq\n\tmakedepends = junit\n\tmakedepends = keyutils\n\tmakedepends = libaio\n\tmakedepends = libatomic_ops\n\tmakedepends = libcap\n\tmakedepends = libcap-ng\n\tmakedepends = libcurl-compat\n\tmakedepends = libedit\n\tmakedepends = libgudev\n\tmakedepends = libnl\n\tmakedepends = librabbitmq-c\n\tmakedepends = librdkafka\n\tmakedepends = libnbd\n\tmakedepends = libutil-linux\n\tmakedepends = libuv\n\tmakedepends = libxcrypt\n\tmakedepends = lua53\n\tmakedepends = lz4\n\tmakedepends = nasm\n\tmakedepends = ninja\n\tmakedepends = nss\n\tmakedepends = oath-toolkit\n\tmakedepends = openssl\n\tmakedepends = pkgconf\n\tmakedepends = python\n\tmakedepends = snappy\n\tmakedepends = sqlite\n\tmakedepends = systemd-libs\n\tmakedepends = thrift\n\tmakedepends = util-linux\n\tmakedepends = xfsprogs\n\tmakedepends = zlib\n\tmakedepends = zstd\n\tmakedepends = python-bcrypt\n\tmakedepends = python-cherrypy\n\tmakedepends = python-coverage\n\tmakedepends = python-dateutil\n\tmakedepends = python-jinja\n\tmakedepends = python-packaging\n\tmakedepends = python-pecan\n\tmakedepends = python-prettytable\n\tmakedepends = python-pyjwt\n\tmakedepends = python-pyopenssl\n\tmakedepends = python-requests\n\tmakedepends = python-scipy\n\tmakedepends = python-setuptools\n\tmakedepends = python-sphinx\n\tmakedepends = python-typing_extensions\n\tmakedepends = python-werkzeug\n\tmakedepends = python-yaml\n\toptions = emptydirs\n\toptions = !lto\n\tsource = https://download.ceph.com/tarballs/ceph-20.2.5.tar.gz\n\tsource = ceph.sysusers\n\tsource = ceph.sudoers\n\tsource = ceph-17.2.5-logrotate-ignore-dups.patch\n\tsource = ceph-17.2.4-test-bluefs-split.patch\n\tsource = ceph-17.2.4-pybind-unmock-cythonize.patch\n\tsource = ceph-17.2.6-mgr-dashboard-cherrypy-18.patch\n\tsource = ceph-17.2.6-cython-fixes.patch\n\tsource = ceph-18.2.4-fmt-formatter-const.patch\n\tsource = ceph-19.2.2-rocksdb-cstdint.patch\n\tsource = ceph-20.2.0-restrict-tox-tests.patch\n\tsource = ceph-20.2.0-quiet-btree-array-bounds.patch\n\tsource = ceph-20.2.0-backport-buffer-overread-in-datagenerator.patch\n\tsource = ceph-20.2.0-backport-boost-190-fixes.patch\n\tsource = ceph-20.2.0-mgr-module-optional-notify-types.patch\n\tsource = ceph-20.2.0-cmake-install-fixes.patch\n\tsource = ceph-20.2.1-backport-boost-191-fixes.patch\n\tsource = ceph-20.2.1-backport-gcc16-fixes.patch\n\tsource = ceph-20.2.2-lua-5-3-exact.patch\n\tsource = ceph-20.2.5-backport-preserve-log-acknowledgements.patch\n\tsource = ceph-20.2.5-backport-librbd-dont-load-clone-snapshot-omap-while-parent-alive.patch\n\tsha512sums = be239996ebb210fda90ee583e6706f24f277b054994be8059b036f242ad76310a6dca7ee44130ee4068ae7b36f2e3dda1aa49711b78af6a25407fc52cda247eb\n\tsha512sums = 4354001c1abd9a0c385ba7bd529e3638fb6660b6a88d4e49706d4ac21c81b8e829303a20fb5445730bdac18c4865efb10bc809c1cd56d743c12aa9a52e160049\n\tsha512sums = 41dbc1c395cdf9b3edf5c5d91bbc90f416b4338ad964fa3471f26a4312d3ec2a5dcebbc351a1640dc4b047b4f71aa134ac7486747e5f62980092b0176e7567f5\n\tsha512sums = b12cabda7184721c494edd22250fd05019694d2bc445722d100cdefab5385bd25c2267a029d2f6053932fa6717e38c4314385afd986969ee2744d745b53c8b58\n\tsha512sums = 2132fcc800e8b515b5e7facdb9da45812472750b1bd12dd4442bae8748654802c4303d0f330848e6d83f458051369199ee8a9cdbaa40dceaf27a1b64105bf669\n\tsha512sums = 781a01e622a70d56bf1948bdc0b427ffa95a86cec7dd9d26c6007a9ec024a942a8ca55f2acc3d37344862f1d6bf11cae998d8071754cd841a66bfba4ec9c58bf\n\tsha512sums = 79be1630ae4a599509e5d789d4aefe412ce47e67ad482f853664fa4b01e063c20593e3da668e6a776ad038fb07606ae948eea41bab20776c33c87f9ab49505e0\n\tsha512sums = 0c5124693bd317a73707dfd34b17664cc05233aec08e07739fe08fc9a73be7a1f4446052b1addde832cba141a382c35f45e60c89a00bb7dab81cee7ed6be07e1\n\tsha512sums = 1547210e4b2a64d5fe3d45621d6f17fe91cb38592fc799a446aba6dc4e363b7e16f807e502cc739ce489f637bbfafadaee5657e86e7475edd67e39226e76fd2b\n\tsha512sums = 286db9845a005fac92fafd749959419ec7ceca78e50880c31415f3e0477e18d732c763964e743e0e954c0e7b08c25c16793e5caf83d44cfa16033c40f76106b4\n\tsha512sums = 9bc32100aeb10099c05bd175f422f30f4c415755129e675dfb52212a9f822fcdae40638fe8351eed03816aacf41290837d5a900e81d7d9760e8a8c7c97679ee3\n\tsha512sums = 24ed165a1ea73a6ed7cf840a0d0ef8082e93ff9822ea9c3c4256d7de67deb485c7ca77f9f42f64e857a6f84fc137a73cf2458b08a50dd73caa4a42c7cf4a8f6f\n\tsha512sums = e07f77097b1ba49cdcbad432225f3b11b8df5dad003624f13bd5c7f33c48c30354486a4b294733d2abc26790f74feb01e334a8ce02adaed435287fe52ac4b91c\n\tsha512sums = 2b97b90bd2e942ec75f5b092c0ffa2a5e4c9e8992bbf96455de72a9462e1832f3703f0026fc1fcfddbad135024d134ce4a9b6adcd0d25dfb89fa625a7e0ea547\n\tsha512sums = 690ddbebbbce9e0b52c9c401e668226cb0f9cea843d85ff5e5095e990df6a2905189dd9baaf21f71efc8153319a2cec16ded335bfdf40d34dbb2e33925c240ef\n\tsha512sums = 14212332af61a6d055acedc8f12be6f769b49568309d5b357c40b4263d087e83b3f71f2632385c5020d487f0420f978e53fe3c3dc7c3dead75216119412fd03d\n\tsha512sums = 46866375f573505c04652b5679cecb138d8d53d772ace54e45a1e557bf0fe009e03d657b44cdbc33d8f96746760ae1c969ce2e30d0ea4a7933aa3ff28b9e2b4e\n\tsha512sums = 011f9a756d95d03ac6ddc0b7008071f8aa23a9660855a5583e08da59e025802d06603642d14b8d0606c8823fa208d873d7d1a467b23b413e96432499effc7f74\n\tsha512sums = ce1c5ccfdc595ce87ecf164a99d4205f7e303f527a9e3528c8a2e54ef387cff34eb03cbd9b25e6ba09fbc7efed23536d1612f57d0f9671a62e1e9dce05fdec35\n\tsha512sums = 4b4c9c378518006c6b0720ac10b4c79aa6122cfe82e159517e32e4318d108712785709b5359000032db6850ab65949135cfc19d932f474935ea95a2a3fe97088\n\tsha512sums = 06c0935cc26907361c6dbaa4f5826c2f06a82fe28f7f05bf73a4574f7effd68946f971d11e00a23314d474b2a161bcfb78a239e35b6f1a078c56d85aef1f5a19\n\npkgname = ceph-common\n\tpkgdesc = Ceph Storage common libraries and dependencies\n\tdepends = ceph-compressor=20.2.5-2\n\tdepends = ceph-crypto=20.2.5-2\n\tdepends = ceph-erasure=20.2.5-2\n\tdepends = boost-libs\n\tdepends = curl\n\tdepends = glibc\n\tdepends = keyutils\n\tdepends = libutil-linux\n\tdepends = nss\n\tdepends = systemd-libs\n\tdepends = bash\n\tdepends = fmt\n\tdepends = cryptsetup\n\tdepends = libxcrypt\n\tdepends = libaio\n\tdepends = libcap\n\tdepends = gperftools\n\tprovides = libceph-common.so\n\tprovides = libceph_ebd_vdo.so\n\npkgname = ceph-compressor\n\tpkgdesc = Ceph Storage compressor libs\n\tdepends = gcc-libs\n\tdepends = lz4\n\tdepends = snappy\n\tdepends = zlib\n\tdepends = zstd\n\npkgname = ceph-crypto\n\tpkgdesc = Ceph Storage crypto libs\n\tdepends = gcc-libs\n\tdepends = openssl\n\npkgname = ceph-erasure\n\tpkgdesc = Ceph Storage erasure coding libs\n\tdepends = gcc-libs\n\npkgname = ceph-tools\n\tpkgdesc = Ceph Storage miscellaneous tooling and utilities\n\tdepends = ceph-base=20.2.5-2\n\tdepends = bash\n\tdepends = boost-libs\n\tdepends = gperftools\n\tdepends = libaio\n\tdepends = libcap\n\tdepends = snappy\n\npkgname = ceph-test\n\tpkgdesc = Ceph Storage tools for benchmarking and testing live clusters\n\tdepends = ceph-base=20.2.5-2\n\tdepends = libcap\n\tdepends = libaio\n\tdepends = boost-libs\n\tdepends = fmt\n\tdepends = gperftools\n\tdepends = snappy\n\npkgname = ceph-volume\n\tpkgdesc = Ceph Storage utility for preparing block devices for use as OSDs\n\tdepends = python-ceph-common=20.2.5-2\n\tdepends = ceph-osd=20.2.5-2\n\tdepends = python\n\tdepends = lvm2\n\tdepends = python-setuptools\n\tdepends = python-importlib-metadata\n\npkgname = ceph-cephadm\n\tpkgdesc = Ceph Storage adminstration and configuration utility\n\tdepends = python\n\tdepends = podman\n\tprovides = cephadm\n\tconflicts = cephadm\n\npkgname = ceph-node-proxy\n\tpkgdesc = Ceph Storage daemon for cephadm deployments to collect RedFishAPI hardware metrics\n\tdepends = python\n\npkgname = ceph-node-exporter\n\tpkgdesc = Ceph Storage daemon for exporting Prometheus compatible metrics from node local services\n\tdepends = ceph-base=20.2.5-2\n\npkgname = ceph-rados\n\tpkgdesc = Ceph Storage utilities and tools for librados\n\tdepends = librados=20.2.5-2\n\tdepends = gcc-libs\n\npkgname = ceph-base\n\tpkgdesc = Ceph Storage cluster base utilities and configuration\n\tdepends = ceph-common=20.2.5-2\n\tdepends = librados=20.2.5-2\n\tdepends = python-ceph-common=20.2.5-2\n\tdepends = python-rados=20.2.5-2\n\tdepends = python\n\tbackup = etc/logrotate.d/ceph\n\tbackup = etc/sudoers.d/90-ceph\n\npkgname = ceph-mon\n\tpkgdesc = Ceph Storage cluster monitor daemon, for distributed state storage via PAXOS\n\tdepends = ceph-base=20.2.5-2\n\tdepends = bash\n\tdepends = boost-libs\n\tdepends = fmt\n\tdepends = gperftools\n\tdepends = snappy\n\npkgname = ceph-mgr\n\tpkgdesc = Ceph Storage cluster manager daemon, the API gateway for cluster management\n\tdepends = ceph-base=20.2.5-2\n\tdepends = python-cephfs=20.2.5-2\n\tdepends = python-rbd=20.2.5-2\n\tdepends = libcephsqlite=20.2.5-2\n\tdepends = sqlite\n\tdepends = python\n\tdepends = boost-libs\n\tdepends = fmt\n\tdepends = gperftools\n\tdepends = python-bcrypt\n\tdepends = python-cheroot\n\tdepends = python-cherrypy\n\tdepends = python-coverage\n\tdepends = python-dateutil\n\tdepends = python-jinja\n\tdepends = python-jmespath\n\tdepends = python-jsonpatch\n\tdepends = python-packaging\n\tdepends = python-pecan\n\tdepends = python-prettytable\n\tdepends = python-pyopenssl\n\tdepends = python-requests\n\tdepends = python-scipy\n\tdepends = python-setuptools\n\tdepends = python-typing_extensions\n\tdepends = python-urllib3\n\tdepends = python-werkzeug\n\tdepends = python-xmltodict\n\tdepends = python-yaml\n\toptdepends = cephadm: Required if cluster is managed via cephadm\n\toptdepends = python-kubernetes: For mgr/module:rook,k8sevents\n\toptdepends = python-numpy: For mgr/module:diskprediction_local\n\toptdepends = python-influxdb: For mgr/module:influx\n\npkgname = ceph-osd\n\tpkgdesc = Ceph Storage cluster object storage daemon, for managing block devices\n\tdepends = ceph-base=20.2.5-2\n\tdepends = fuse3\n\tdepends = bash\n\tdepends = boost-libs\n\tdepends = fmt\n\tdepends = gperftools\n\tdepends = libaio\n\tdepends = snappy\n\tdepends = systemd-libs\n\tdepends = python\n\toptdepends = ceph-volume: For preparing block devices for OSD daemons\n\toptdepends = ceph-node-proxy: For RedFishAPI hardware metrics\n\toptdepends = smartmontools: disk monitoring via S.M.A.R.T\n\toptdepends = nvme-cli: disk monitoring for NVMe drives\n\tbackup = etc/sysctl.d/90-ceph-osd.conf\n\npkgname = ceph-mds\n\tpkgdesc = Ceph Storage cluster metadata server, the API gateway for CephFS\n\tdepends = ceph-base=20.2.5-2\n\tdepends = lua53\n\tdepends = fmt\n\tdepends = gperftools\n\npkgname = ceph-rbd\n\tpkgdesc = Ceph Storage utilities and tooling for librbd\n\tdepends = librbd=20.2.5-2\n\tdepends = libnl\n\tdepends = fmt\n\tdepends = fuse3\n\tdepends = gperftools\n\tdepends = boost-libs\n\tdepends = bash\n\tdepends = cryptsetup\n\tbackup = etc/udev/rules.d/50-ceph-rbd.rules\n\npkgname = ceph-cephfs\n\tpkgdesc = Ceph Storage utilities and tooling for libcephfs\n\tdepends = libcephfs=20.2.5-2\n\tdepends = fuse3\n\tdepends = fmt\n\tdepends = gperftools\n\tdepends = libcap-ng\n\tdepends = lua53\n\tdepends = python\n\toptdepends = cephfs-shell: Shell access to a CephFS filesystem\n\toptdepends = cephfs-top: Usage and metrics for CephFS, inspired by top(1)\n\npkgname = ceph-rgw\n\tpkgdesc = Ceph Storage cluster RADOS Object Gateway daemon, for serving RESTful traffic\n\tdepends = librgw=20.2.5-2\n\tdepends = gawk\n\tdepends = oath-toolkit\n\tdepends = boost-libs\n\tdepends = expat\n\tdepends = gperftools\n\tdepends = librabbitmq-c\n\tdepends = librdkafka\n\tdepends = lua53\n\npkgname = librados\n\tpkgdesc = Ceph Storage client library to the RADOS distributed object store\n\tdepends = ceph-common=20.2.5-2\n\tdepends = bash\n\tdepends = boost-libs\n\tdepends = fmt\n\tdepends = lua53\n\tdepends = oath-toolkit\n\tprovides = libradosstriper.so\n\tprovides = librados.so\n\npkgname = libcephfs\n\tpkgdesc = Ceph Storage client library for CephFS, a distributed POSIX filesystem\n\tdepends = librados=20.2.5-2\n\tdepends = fmt\n\tprovides = libcephfs.so\n\npkgname = librbd\n\tpkgdesc = Ceph Storage client library for RADOS block devices\n\tdepends = librados=20.2.5-2\n\tdepends = cryptsetup\n\tdepends = fmt\n\tdepends = libnbd\n\tprovides = librbd.so\n\tprovides = libceph_librbd_parent_cache.so\n\npkgname = librgw\n\tpkgdesc = Ceph Storage client library to RADOS Object Gateway, a S3 and Swift compatible REST API\n\tdepends = librados=20.2.5-2\n\tdepends = librabbitmq-c\n\tdepends = lua53\n\tdepends = librdkafka\n\tdepends = expat\n\tdepends = boost-libs\n\tdepends = gperftools\n\tprovides = librgw.so\n\npkgname = libcephsqlite\n\tpkgdesc = Ceph Storage client library for a RADOS backed sqlite3 VFS extension\n\tdepends = librados=20.2.5-2\n\tdepends = fmt\n\tprovides = libcephsqlite.so\n\npkgname = python-ceph-common\n\tpkgdesc = Ceph Storage python module for common classes, objects and types\n\tdepends = ceph-common=20.2.5-2\n\tdepends = python\n\tdepends = python-setuptools\n\tdepends = python-prettytable\n\tdepends = python-yaml\n\npkgname = python-rados\n\tpkgdesc = Ceph Storage python library for librados\n\tdepends = python-ceph-common=20.2.5-2\n\tdepends = librados=20.2.5-2\n\tdepends = libxcrypt\n\npkgname = python-rbd\n\tpkgdesc = Ceph Storage python library for librbd\n\tdepends = python-ceph-common=20.2.5-2\n\tdepends = python-rados=20.2.5-2\n\tdepends = librbd=20.2.5-2\n\tdepends = libxcrypt\n\npkgname = python-cephfs\n\tpkgdesc = Ceph Storage python library for libcephfs\n\tdepends = python-ceph-common=20.2.5-2\n\tdepends = python-rados=20.2.5-2\n\tdepends = libcephfs=20.2.5-2\n\tdepends = libxcrypt\n\npkgname = python-rgw\n\tpkgdesc = Ceph Storage python library for librgw\n\tdepends = python-ceph-common=20.2.5-2\n\tdepends = python-rados=20.2.5-2\n\tdepends = librgw=20.2.5-2\n\tdepends = libxcrypt\n\npkgname = cephfs-top\n\tpkgdesc = Ceph Storage utility for a top(1) inspired curses TUI for CephFS metrics\n\tdepends = python-ceph-common=20.2.5-2\n\tdepends = python-cephfs=20.2.5-2\n\tdepends = python\n\npkgname = cephfs-shell\n\tpkgdesc = Ceph Storage utility for accessing a CephFS filesystem shell\n\tdepends = python-ceph-common=20.2.5-2\n\tdepends = python-cephfs=20.2.5-2\n\tdepends = python\n\tdepends = python-cmd2\n\tdepends = python-colorama\n\npkgname = ceph\n\tpkgdesc = Ceph Storage full install [VIRTUAL]\n\tdepends = ceph-libs=20.2.5-2\n\tdepends = ceph-cluster=20.2.5-2\n\tdepends = ceph-rados=20.2.5-2\n\tdepends = ceph-rbd=20.2.5-2\n\tdepends = ceph-cephfs=20.2.5-2\n\tdepends = ceph-tools=20.2.5-2\n\tdepends = ceph-test=20.2.5-2\n\tdepends = python-rados=20.2.5-2\n\tdepends = python-rbd=20.2.5-2\n\tdepends = python-cephfs=20.2.5-2\n\tdepends = python-rgw=20.2.5-2\n\npkgname = ceph-libs\n\tpkgdesc = Ceph Storage client libraries [VIRTUAL]\n\tdepends = librados=20.2.5-2\n\tdepends = librbd=20.2.5-2\n\tdepends = libcephfs=20.2.5-2\n\tdepends = librgw=20.2.5-2\n\tdepends = libcephsqlite=20.2.5-2\n\npkgname = ceph-cluster\n\tpkgdesc = Ceph Storage cluster daemons and components [VIRTUAL]\n\tdepends = ceph-mon=20.2.5-2\n\tdepends = ceph-mgr=20.2.5-2\n\tdepends = ceph-osd=20.2.5-2\n\tdepends = ceph-mds=20.2.5-2\n\tdepends = ceph-rgw=20.2.5-2\n\tdepends = ceph-volume=20.2.5-2\n\npkgname = ceph-cli\n\tpkgdesc = Ceph Storage CLI utility [VIRTUAL]\n\tdepends = ceph-base=20.2.5-2\n"
+  },
+  "chip-tool": {
+   "files": [
+    {
+     "filename": "chip-tool-1.6.1.0-1-x86_64.pkg.tar.zst",
+     "pkgname": "chip-tool",
+     "sha256": "960734b9e195eca5e1e2a6dd5d4db3f273e6a199968e0a69e610fd233d809f8b",
+     "size": 3287098,
+     "version": "1.6.1.0-1"
+    }
+   ],
+   "key": "5d813a75b822a2142cce",
+   "name": "chip-tool",
+   "setup": "",
+   "srcinfo": "pkgbase = chip-tool\n\tpkgdesc = Matter CLI tool (chip-tool) from Project CHIP\n\tpkgver = 1.6.1.0\n\tpkgrel = 1\n\turl = https://github.com/project-chip/connectedhomeip\n\tarch = x86_64\n\tarch = aarch64\n\tlicense = Apache\n\tmakedepends = git\n\tmakedepends = glib2-devel\n\tmakedepends = gcc\n\tmakedepends = make\n\tmakedepends = pkgconf\n\tmakedepends = python\n\tmakedepends = python-virtualenv\n\tmakedepends = ninja\n\tmakedepends = gn\n\tdepends = dbus\n\tdepends = openssl-3\n\tdepends = avahi\n\tdepends = zlib\n\tsource = libwebsockets-gcc15.patch\n\tsha256sums = SKIP\n\npkgname = chip-tool\n"
+  },
+  "conan": {
+   "files": [
+    {
+     "filename": "conan-2.35.0-1-any.pkg.tar.zst",
+     "pkgname": "conan",
+     "sha256": "7892f4f33ce961e31a47fdfb43a2725b69a9bf25fc0dedaa9999c242ad230f47",
+     "size": 1830066,
+     "version": "2.35.0-1"
+    }
+   ],
+   "key": "20dd92aa505e8391c342",
+   "name": "conan",
+   "setup": "",
+   "srcinfo": "pkgbase = conan\n\tpkgdesc = A distributed, open source, C/C++ package manager.\n\tpkgver = 2.35.0\n\tpkgrel = 1\n\turl = https://conan.io\n\tarch = any\n\tlicense = MIT\n\tmakedepends = python-setuptools\n\tmakedepends = python-build\n\tmakedepends = python-installer\n\tmakedepends = python-wheel\n\tmakedepends = patch\n\tdepends = python-requests>=2.25\n\tdepends = python-urllib3>=1.26.6\n\tdepends = python-colorama>=0.4.3\n\tdepends = python-yaml>=6.0\n\tdepends = python-patch-ng>=1.18.0\n\tdepends = python-fasteners>=0.15\n\tdepends = python-distro>=1.4.0\n\tdepends = python-jinja>=3.0\n\tdepends = python-dateutil>=2.8.0\n\tconflicts = conan1\n\tsource = conan-2.35.0.tar.gz::https://files.pythonhosted.org/packages/source/c/conan/conan-2.35.0.tar.gz\n\tsha256sums = eb983548c58f384ee7c147dcc6b30bc8605c6e522cbc973f23d600568ff6e5be\n\npkgname = conan\n"
+  },
+  "docker-credential-secretservice": {
+   "files": [
+    {
+     "filename": "docker-credential-secretservice-0.9.13-1-x86_64.pkg.tar.zst",
+     "pkgname": "docker-credential-secretservice",
+     "sha256": "796dbbf038806fda74c11d6eb061a597a088b3fd6e29c4a4165ccbd47aa87006",
+     "size": 1191421,
+     "version": "0.9.13-1"
+    }
+   ],
+   "key": "66e4c4f95dee5ed9c08c",
+   "name": "docker-credential-secretservice",
+   "setup": "",
+   "srcinfo": "pkgbase = docker-credential-secretservice\n\tpkgdesc = program to use secretservice to keep Docker credentials safe\n\tpkgver = 0.9.13\n\tpkgrel = 1\n\turl = https://github.com/docker/docker-credential-helpers\n\tinstall = docker-credential-secretservice.install\n\tarch = x86_64\n\tarch = i686\n\tarch = aarch64\n\tlicense = MIT\n\tmakedepends = git\n\tmakedepends = go\n\tdepends = libsecret\n\tsource = git+https://github.com/docker/docker-credential-helpers#tag=v0.9.13\n\tb2sums = ef718282f76e167f9e003353f982b8963a7413c0c2bb417facad9d4f05f43300b46189fba017b998f402519fe4bfc237b7559e98da225ae1230dd2e1043842ad\n\npkgname = docker-credential-secretservice\n"
+  },
+  "droidcam-obs-plugin": {
+   "files": [
+    {
+     "filename": "droidcam-obs-plugin-2.5.1-1-x86_64.pkg.tar.zst",
+     "pkgname": "droidcam-obs-plugin",
+     "sha256": "959f2a65561ecfd0e92ce59075fed849aab7fc45eedb4e73877faaa6469b9da6",
+     "size": 58972,
+     "version": "2.5.1-1"
+    }
+   ],
+   "key": "ddd6e831ad8e82482bfa",
+   "name": "droidcam-obs-plugin",
+   "setup": "",
+   "srcinfo": "pkgbase = droidcam-obs-plugin\n\tpkgdesc = DroidCam camera source plugin for OBS Studio\n\tpkgver = 2.5.1\n\tpkgrel = 1\n\turl = https://dev47apps.com/obs/\n\tarch = x86_64\n\tarch = i686\n\tlicense = GPL-2.0-or-later\n\tmakedepends = git\n\tmakedepends = simde\n\tdepends = obs-studio\n\tdepends = ffmpeg\n\tdepends = libusbmuxd\n\tdepends = libjpeg-turbo\n\tdepends = libimobiledevice\n\tdepends = glibc\n\tdepends = libgcc\n\tdepends = libstdc++\n\tconflicts = droidcam-obs-plugin-git\n\tsource = droidcam-obs-plugin::git+https://github.com/dev47apps/droidcam-obs-plugin.git#commit=ddfa8880451f088e19b0358635922cf000bcda6d\n\tsha256sums = SKIP\n\npkgname = droidcam-obs-plugin\n"
+  },
+  "java25-openjfx": {
+   "files": [
+    {
+     "filename": "java25-openjfx-1.25.0.5.1-1-x86_64.pkg.tar.zst",
+     "pkgname": "java25-openjfx",
+     "sha256": "7687efe43cd9b9d7c8d8037ad7cb435182dd052848c05cf5ed1934ea5c49120c",
+     "size": 21189909,
+     "version": "1:25.0.5.1-1"
+    },
+    {
+     "filename": "java25-openjfx-doc-1.25.0.5.1-1-any.pkg.tar.zst",
+     "pkgname": "java25-openjfx-doc",
+     "sha256": "0c397efad5bc885691ea39a624bcc0f82508c016e4466b63dde8ded63a505e7a",
+     "size": 19177355,
+     "version": "1:25.0.5.1-1"
+    },
+    {
+     "filename": "java25-openjfx-src-1.25.0.5.1-1-any.pkg.tar.zst",
+     "pkgname": "java25-openjfx-src",
+     "sha256": "49df294c5f09331521ee7ddbd9b42c6924cbc993538580f3b6aad6fb8940fca1",
+     "size": 6806970,
+     "version": "1:25.0.5.1-1"
+    }
+   ],
+   "key": "a8eae238b6a1fe7cb9c4",
+   "name": "java25-openjfx",
+   "setup": "",
+   "srcinfo": "pkgbase = java25-openjfx\n\tpkgdesc = Java OpenJFX 25 client application platform (open-source implementation of JavaFX)\n\tpkgver = 25.0.5.1\n\tpkgrel = 1\n\tepoch = 1\n\turl = https://wiki.openjdk.java.net/display/OpenJFX/Main\n\tarch = x86_64\n\tarch = x86_64_v3\n\tlicense = GPL-2.0-only WITH Classpath-exception-2.0\n\tmakedepends = alsa-lib\n\tmakedepends = ant\n\tmakedepends = cairo\n\tmakedepends = cmake\n\tmakedepends = ffmpeg\n\tmakedepends = freetype2\n\tmakedepends = gdk-pixbuf2\n\tmakedepends = glib2\n\tmakedepends = gperf\n\tmakedepends = gtk3\n\tmakedepends = java-environment-openjdk=21\n\tmakedepends = java-environment-openjdk=25\n\tmakedepends = libgl\n\tmakedepends = libx11\n\tmakedepends = libxtst\n\tmakedepends = libxxf86vm\n\tmakedepends = pango\n\tmakedepends = perl\n\tmakedepends = python\n\tmakedepends = unzip\n\tmakedepends = zip\n\toptions = !lto\n\tsource = java25-openjfx-25.0.5.1.tar.gz::https://github.com/openjdk/jfx25u/archive/refs/tags/25.0.5.1+1.tar.gz\n\tsource = java25-openjfx-gradle.properties\n\tsource = java25-openjfx-flags.patch\n\tsource = java25-openjfx-ffmpeg.patch\n\tsource = java25-openjfx-profile.sh\n\tsource = java25-openjfx-profile.csh\n\tsource = java25-openjfx-env.sh\n\tb2sums = 9f3c2cf0cf76b34d2ce30ff43bd42626eff5c4b26a4ffcd754a88007a765ec57c5c8f0c365e644c6bf918301b2a1d07bfadde668b3a8507a6ec3523c5e32efbd\n\tb2sums = 0c023ef99e7ee600710c54dad0ad59070620595109ca42c5057fa2ab74ef6d244631745f5cd4c1bea9c0321ee69f1e1efaab820ff124ad1d4f453121e77fd14f\n\tb2sums = 5b6dafc22995b57564fda89aaedeb2b6ee58b2c635336ac43a123ea4ac6ced3a20eba39d99cc4eb7ec7b29fc7541f5c3bee454ee55ca79fd2d7ce5ef4ed65cd3\n\tb2sums = 26a786344314fcd594738f2193f6c0cc096a6ee81892d3088d03f68e0bc8e0ae4f0ee6473bc33a2c4437ac328bdc7e3b320b9fe3e2a0d3e0b0c96dae902a75e9\n\tb2sums = 490b45c4761248cad1e9194566f80c6fa2155268653bb758224b214d86fc92735d893332fc5dfdf914ac58a770491193cf5f9a9bd67f018b81122965bbc0d684\n\tb2sums = f0afa911a4e705b9cb0a9d8837247cede3e8854afc10c955c9a21d04082f6698f5d795865ddea147ce3047f2efb9e756f4c7b9cd6df762b40e1be1cbf16ebd38\n\tb2sums = 5e706a82299b464aef4563f634f6820e28187f6c7d50d3dd32882c951a990970cd3204103585981cbab6d3a57f53fdcfdb227ef81b2bc07fc3c537020d0adaa1\n\npkgname = java25-openjfx\n\tdepends = java-runtime-openjdk>=25\n\tdepends = libgl\n\tdepends = libx11\n\tdepends = libxtst\n\toptdepends = ffmpeg: H.264 and AAC media playback\n\toptdepends = gtk3: GTK3 support\n\tprovides = java-openjfx=25\n\tconflicts = java-openjfx\n\npkgname = java25-openjfx-doc\n\tarch = any\n\tprovides = java-openjfx-doc=25\n\tconflicts = java-openjfx-doc\n\npkgname = java25-openjfx-src\n\tarch = any\n\tprovides = java-openjfx-src=25\n\tconflicts = java-openjfx-src\n"
+  },
+  "jdownloader2": {
+   "files": [
+    {
+     "filename": "jdownloader2-latest-23-any.pkg.tar.zst",
+     "pkgname": "jdownloader2",
+     "sha256": "09d7db664ace59ebb8814fef7b740e18e3cef997f57b761488bc5900d2ce97ff",
+     "size": 169114,
+     "version": "latest-23"
+    }
+   ],
+   "key": "5c7d1455a4c1fe8fc05c",
+   "name": "jdownloader2",
+   "setup": "",
+   "srcinfo": "pkgbase = jdownloader2\n\tpkgdesc = Download manager, written in Java, for one-click hosting sites like Rapidshare and MEGA. Uses its own updater\n\tpkgver = latest\n\tpkgrel = 23\n\turl = https://jdownloader.org/\n\tinstall = jdownloader.install\n\tarch = any\n\tlicense = LicenseRef-GPL-3.0+proprietary\n\tdepends = hicolor-icon-theme\n\tdepends = java-runtime\n\tdepends = libarchive\n\tdepends = libxi\n\tdepends = libxtst\n\tdepends = ttf-font\n\toptdepends = phantomjs: needed for some remote capture solving\n\tsource = JDownloader\n\tsource = JDownloaderHeadless\n\tsource = JDownloaderHeadlessCtl\n\tsource = functions.sh\n\tsource = JDownloaderHeadlessCleanLogin\n\tsource = jdownloader.xml\n\tsource = jdownloader.desktop\n\tsource = jd-containers.desktop\n\tsource = jd-container16.png\n\tsource = jd-container22.png\n\tsource = jd-container24.png\n\tsource = jd-container32.png\n\tsource = jd-container48.png\n\tsource = jd-container256.png\n\tsource = jdownloader16.png\n\tsource = jdownloader22.png\n\tsource = jdownloader24.png\n\tsource = jdownloader32.png\n\tsource = jdownloader48.png\n\tsource = jdownloader256.png\n\tsource = jdownloader.service\n\tsha256sums = cab5904f226028fdc9384f407ceca34b4305885176fad29b08a2e8b83653a345\n\tsha256sums = d555c78d8110e536aee67de765ee5134d872fbb48354050f7b2f14ff5499120a\n\tsha256sums = dca392fad29c70eff609ec25abaefd33343c8a6c98088e0719c6746759ed0aa5\n\tsha256sums = ddea1dc41023cfdae4db91a23a86ebf8a6be294ee8ba59307f68f97c839d5f31\n\tsha256sums = 1c9949bfeaf3595783eec9501e600cb8c4443e04f72d57c095560fb66dcd53d1\n\tsha256sums = c4301592694b3273ed44814debcc03bf1e4fc85882954f5c03e55508c53c4491\n\tsha256sums = 44a499df472328f9034f9972aad02df0fc27a45ef1bb3e9314576d2fa9fdfcbe\n\tsha256sums = 92cfbe543ee1f9e094347dbd9c0c6a59bd52974145f00dbece8ed0da9a828bfa\n\tsha256sums = 16d70dfefe6d4d655313ff2784d2d259287d09634236e17a8c0ba00eac136274\n\tsha256sums = 69d99b5d27c847eb7d99ea4e49adba2a5ac1cb12ce10eb03d38e524d6f12e234\n\tsha256sums = 7d6073a968ff0d33a259a622ed34d8a58beb9cbdf715a8279b384546b1b4df38\n\tsha256sums = 69ad34361769c576422bc245b910c4e0e8ed89e75435ac0a3aced9911872aaca\n\tsha256sums = 271b10840c2d9df2c94deb28ac1477c3f3424a7cd0033e41f09615dddefa0947\n\tsha256sums = 896eb67760bf0f3b2527b1f0cebee6cb0d16499af8961cb38bb5dca3e6d27d07\n\tsha256sums = b7cad9813e641eddf82571609346bb3a9cdb75e57ffa0a43fbc75721af2bc99c\n\tsha256sums = 02ecfb160b7973f5739357e4676556a0f9e01df5b655eab40fe89f463514259a\n\tsha256sums = a10a45298541c025f28e9a084a87ab89a53428a00a50a9944ed3bac7978340fd\n\tsha256sums = cb63ab195ff1b876b668dbe518f4572971e5e0fe239a627ef67486933fcaed07\n\tsha256sums = b5540647f8120f723fb14747473a96e3ee031ffbc0f097e66c6cfd3431bf4e56\n\tsha256sums = 6c7a28ec72c8627e9bf06a58d7f6bfed075632a6743e1c8087dc0fa065261504\n\tsha256sums = 8d170fd301b37302a4f64cec759bdb5c879cb30c8b8e94120f3f985df1d31b7f\n\npkgname = jdownloader2\n"
+  },
+  "k0sctl": {
+   "files": [
+    {
+     "filename": "k0sctl-0.35.0-1-x86_64.pkg.tar.zst",
+     "pkgname": "k0sctl",
+     "sha256": "7d4941efab816e6bde890b93bd5efc5d25fe71a60a633448b74e00bcf201b17f",
+     "size": 7787191,
+     "version": "0.35.0-1"
+    }
+   ],
+   "key": "e896170fe843809ec175",
+   "name": "k0sctl",
+   "setup": "",
+   "srcinfo": "pkgbase = k0sctl\n\tpkgdesc = A bootstrapping and management tool for k0s clusters.\n\tpkgver = 0.35.0\n\tpkgrel = 1\n\turl = https://github.com/k0sproject/k0sctl\n\tarch = x86_64\n\tarch = armv7h\n\tarch = aarch64\n\tlicense = Apache-2.0\n\tmakedepends = go>=1.26\n\tprovides = k0sctl\n\tsource = git+https://github.com/k0sproject/k0sctl.git#commit=c7979cca143a457576dc4c0955a1f408adadd408\n\tvalidpgpkeys = 5DE3E0509C47EA3CF04A42D34AEE18F83AFDEB23\n\tsha256sums = 45db0190a632b3e4c637d50dfbfdbd8ba08c00794b0ef8296037edcdacc58a3d\n\npkgname = k0sctl\n"
+  },
+  "kopia": {
+   "files": [
+    {
+     "filename": "kopia-0.23.1-1-x86_64.pkg.tar.zst",
+     "pkgname": "kopia",
+     "sha256": "8569699727da915c1a7b966e0dc68ddb84a3240a6f8e04c5ad152608dea65f3c",
+     "size": 16463922,
+     "version": "0.23.1-1"
+    }
+   ],
+   "key": "2b172e2be5e6e1d2b2cb",
+   "name": "kopia",
+   "setup": "",
+   "srcinfo": "pkgbase = kopia\n\tpkgdesc = A cross-platform backup-tool with encryption, deduplication, compression and cloud support.\n\tpkgver = 0.23.1\n\tpkgrel = 1\n\turl = https://kopia.io\n\tarch = x86_64\n\tlicense = Apache-2.0\n\tcheckdepends = openssh\n\tcheckdepends = inetutils\n\tmakedepends = go\n\tdepends = glibc\n\tsource = kopia-0.23.1.tar.gz::https://github.com/kopia/kopia/archive/refs/tags/v0.23.1.tar.gz\n\tsha256sums = 0009ca0b2249a7042f779e722e87f8d8c12262117b308db522f7c8d46720a22e\n\npkgname = kopia\n"
+  },
+  "kubectl-cnpg": {
+   "files": [
+    {
+     "filename": "kubectl-cnpg-1.30.2-1-x86_64.pkg.tar.zst",
+     "pkgname": "kubectl-cnpg",
+     "sha256": "de9c1b6ba99574b0568bfb56597f002b0b77d77c54afa486f4d1e4c2a7bccb27",
+     "size": 18257724,
+     "version": "1.30.2-1"
+    }
+   ],
+   "key": "83c52c7bb03f3b693102",
+   "name": "kubectl-cnpg",
+   "setup": "",
+   "srcinfo": "pkgbase = kubectl-cnpg\n\tpkgdesc = A kubectl plugin to interact with CloudNativePG\n\tpkgver = 1.30.2\n\tpkgrel = 1\n\turl = https://github.com/cloudnative-pg/cloudnative-pg\n\tarch = x86_64\n\tlicense = Apache 2.0\n\tdepends = kubectl\n\tsource = https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.30.2/kubectl-cnpg_1.30.2_linux_x86_64.tar.gz\n\tsha256sums = a926584a2506f2beff624af03d22eb742d6227e259e364e603ea2f88a791a507\n\npkgname = kubectl-cnpg\n"
+  },
+  "kubectl-rook-ceph": {
+   "files": [
+    {
+     "filename": "kubectl-rook-ceph-0.9.6-1-x86_64.pkg.tar.zst",
+     "pkgname": "kubectl-rook-ceph",
+     "sha256": "1ef171ef603aaf388617e10204ad2448d6df77e0eea3cda56becd346a55649d8",
+     "size": 20403186,
+     "version": "0.9.6-1"
+    }
+   ],
+   "key": "910fe6a0ad4b2dce6e15",
+   "name": "kubectl-rook-ceph",
+   "setup": "",
+   "srcinfo": "pkgbase = kubectl-rook-ceph\n\tpkgdesc = kubectl plugin for managing Rook Ceph\n\tpkgver = 0.9.6\n\tpkgrel = 1\n\turl = https://github.com/rook/kubectl-rook-ceph\n\tarch = x86_64\n\tlicense = Apache-2.0\n\tmakedepends = go\n\tdepends = glibc\n\tsource = kubectl-rook-ceph-0.9.6.tar.gz::https://github.com/rook/kubectl-rook-ceph/archive/refs/tags/v0.9.6.tar.gz\n\tsha256sums = 5e580a42f1fda40a0ec4db0af24bc09f2ec0fcb02393ffb6ba2d7b08ea5c99e2\n\tsha512sums = 5612e77a5e3b2a2f357f574b7834b9c0dab2e1cdd7a56dc8425733a85801513539ccc51fe62dd2d1efb924467de98b027a90ed282e6e0baefd2d461506d8827f\n\tb2sums = e789eda349b628c65b4a8b090d6d55dc2167316e6efd721357963f7daa4436e75633023675d4b52c00bf25e11908e52173e1d631e39e1e6c9741469198f9ed1b\n\npkgname = kubectl-rook-ceph\n"
+  },
+  "kubelogin": {
+   "files": [
+    {
+     "filename": "kubelogin-1.36.1-1-x86_64.pkg.tar.zst",
+     "pkgname": "kubelogin",
+     "sha256": "181dd3915205dce17df90faee7bbfc410be212465ec8b83604fefff543c3685a",
+     "size": 6238240,
+     "version": "1.36.1-1"
+    }
+   ],
+   "key": "3d5234029866f389fd84",
+   "name": "kubelogin",
+   "setup": "",
+   "srcinfo": "pkgbase = kubelogin\n\tpkgdesc = Kubectl plugin for Kubernetes OpenID Connect authentication (oidc-login)\n\tpkgver = 1.36.1\n\tpkgrel = 1\n\turl = https://github.com/int128/kubelogin\n\tarch = x86_64\n\tarch = aarch64\n\tlicense = Apache-2.0\n\tmakedepends = git\n\tmakedepends = go\n\tdepends = glibc\n\tdepends = kubectl\n\tsource = git+https://github.com/int128/kubelogin#tag=v1.36.1\n\tsha256sums = bd05e3dec2dcc6f29b13416b1c3fd89e1dfaa325687f34b81ffed1c2f25afe13\n\npkgname = kubelogin\n"
+  },
+  "microsandbox": {
+   "files": [
+    {
+     "filename": "microsandbox-0.8.7-1-x86_64.pkg.tar.zst",
+     "pkgname": "microsandbox",
+     "sha256": "dc7f5a52a6b269428f6203991b7689a8ab4aa18ed4416d11aee58eefc327220d",
+     "size": 35011569,
+     "version": "0.8.7-1"
+    }
+   ],
+   "key": "23facfef9e1e377bacf6",
+   "name": "microsandbox",
+   "setup": "",
+   "srcinfo": "pkgbase = microsandbox\n\tpkgdesc = Easy, fast and local-first microVM runtime\n\tpkgver = 0.8.7\n\tpkgrel = 1\n\turl = https://microsandbox.dev\n\tarch = x86_64\n\tarch = aarch64\n\tlicense = Apache-2.0\n\tlicense = GPL-2.0-only\n\tlicense = LGPL-2.1-only\n\tmakedepends = clang\n\tmakedepends = rust\n\tmakedepends = rust-musl\n\tmakedepends = git\n\tmakedepends = bc\n\tmakedepends = python-pyelftools\n\tdepends = glibc\n\tdepends = libgcc\n\tdepends = bzip2\n\tprovides = msb\n\toptions = !strip\n\toptions = !lto\n\tsource = git+https://github.com/superradcompany/microsandbox.git#commit=051eb600cca8c47147264ee5cb90a490ec14b395\n\tsha256sums = 2e7ae9440473bfbf6075a3c286f1f05900c233f52501a81e01ade735820458cd\n\npkgname = microsandbox\n"
+  },
+  "oras": {
+   "files": [
+    {
+     "filename": "oras-1.4.0-1-x86_64.pkg.tar.zst",
+     "pkgname": "oras",
+     "sha256": "09a91ba85d04c9eeef5fa42bb5a5486f1472b9f2db45c6ce314c90544cfa0215",
+     "size": 6474430,
+     "version": "1.4.0-1"
+    }
+   ],
+   "key": "70c419b5f078daface66",
+   "name": "oras",
+   "setup": "",
+   "srcinfo": "pkgbase = oras\n\tpkgdesc = A command line tool that allows you to push and pull files from any OCI registry\n\tpkgver = 1.4.0\n\tpkgrel = 1\n\turl = https://github.com/oras-project/oras\n\tarch = x86_64\n\tarch = aarch64\n\tlicense = Apache-2.0\n\tmakedepends = go\n\tmakedepends = git\n\tsource = oras::git+https://github.com/oras-project/oras#commit=v1.4.0\n\tsha512sums = 8d6cf3e5923483b7dda001569666874db7ea262db0f37748875aa100215d7fac5d197e55c20d89addf81da57702b2eac971a7d966bf84136afdba2e4f1447aec\n\npkgname = oras\n"
+  },
+  "pdk": {
+   "files": [
+    {
+     "filename": "pdk-3.4.0.1-1-x86_64.pkg.tar.zst",
+     "pkgname": "pdk",
+     "sha256": "09e715553a9441c862d98ceb98e48276d678bd1593ccbe228310188c800e19df",
+     "size": 112226608,
+     "version": "3.4.0.1-1"
+    }
+   ],
+   "key": "cd65ee10fd074b1f3aa2",
+   "name": "pdk",
+   "setup": "",
+   "srcinfo": "pkgbase = pdk\n\tpkgdesc = Puppet Development Kit bundles tools and helpers to create high quality puppet modules\n\tpkgver = 3.4.0.1\n\tpkgrel = 1\n\turl = https://github.com/puppetlabs/pdk\n\tarch = x86_64\n\tdepends = libxcrypt-compat\n\toptions = staticlibs\n\toptions = !strip\n\tsource = https://apt.puppetlabs.com/pool/noble/puppet8/p/pdk/pdk_3.4.0.1-1noble_amd64.deb\n\tsha512sums = 19e8e7d679e3352dcafbd3dd49117ebb749d2fe329d41fa8c323107fd45a053edf27b8735526ffaffc43a719c6376771a67783db87e81ac5669cca4aaf335266\n\npkgname = pdk\n"
+  },
+  "protonup-rs": {
+   "files": [
+    {
+     "filename": "protonup-rs-0.16.0-1-x86_64.pkg.tar.zst",
+     "pkgname": "protonup-rs",
+     "sha256": "b58c5a466df6dd5ccc1a0b25f7bdd19adfe73070f9476d27a70db659da9df49a",
+     "size": 2404624,
+     "version": "0.16.0-1"
+    }
+   ],
+   "key": "bdc15677099090db1e91",
+   "name": "protonup-rs",
+   "setup": "",
+   "srcinfo": "pkgbase = protonup-rs\n\tpkgdesc = Automate the installation and update of Linux Gaming Compatibility tools\n\tpkgver = 0.16.0\n\tpkgrel = 1\n\turl = https://github.com/auyer/Protonup-rs\n\tarch = x86_64\n\tlicense = Apache-2.0\n\tmakedepends = cargo\n\tdepends = glibc\n\tdepends = libgcc\n\tdepends = xz\n\tdepends = zstd\n\tsource = Protonup-rs-0.16.0.tar.gz::https://github.com/auyer/Protonup-rs/archive/refs/tags/v0.16.0.tar.gz\n\tsha256sums = f6fe4deae70196372fb5723dcec7d2559fc406fc5be6c85ae0619cde47bd41ec\n\npkgname = protonup-rs\n"
+  },
+  "pv-migrate": {
+   "files": [
+    {
+     "filename": "pv-migrate-3.9.0-2-x86_64.pkg.tar.zst",
+     "pkgname": "pv-migrate",
+     "sha256": "fc3d66daaa9c4bb3836d66b283f4a45670e871222535e625141c1572d1cf0054",
+     "size": 25471102,
+     "version": "3.9.0-2"
+    }
+   ],
+   "key": "dc25b577d13bc8f3e162",
+   "name": "pv-migrate",
+   "setup": "",
+   "srcinfo": "pkgbase = pv-migrate\n\tpkgdesc = kubectl plugin to easily migrate the contents of one Kubernetes PersistentVolumeClaim to another\n\tpkgver = 3.9.0\n\tpkgrel = 2\n\turl = https://github.com/utkuozdemir/pv-migrate\n\tarch = x86_64\n\tgroups = kubectl-plugins\n\tlicense = Apache-2.0\n\tmakedepends = go\n\tmakedepends = git\n\tdepends = glibc\n\toptdepends = kubectl: can be used as a plugin for kubectl,\n\toptdepends = bash-completion: auto-completion for flux in Bash,\n\toptdepends = zsh-completions: auto-completion for flux in ZSH\n\tprovides = kubectl-pv-migrate\n\tsource = https://github.com/utkuozdemir/pv-migrate/archive/v3.9.0/pv-migrate-3.9.0.tar.gz\n\tb2sums = 45f25b03b1166c3a54c719a0ca59e489ac8aba5fd591c073ebda62fc156260e058dea704e0fbf8cced6bc1a60bb870083ae35a1aaa4122e2fc1221feb19b8586\n\npkgname = pv-migrate\n"
+  },
+  "qtqr": {
+   "files": [
+    {
+     "filename": "qtqr-2.1-9-any.pkg.tar.zst",
+     "pkgname": "qtqr",
+     "sha256": "c2ad9c946e15996bae4d8f06cf69c9b79e4145e5eca8bb8d822eb923819b17e1",
+     "size": 66374,
+     "version": "2.1-9"
+    }
+   ],
+   "key": "a7379a7d30cbe97a0e4b",
+   "name": "qtqr",
+   "setup": "",
+   "srcinfo": "pkgbase = qtqr\n\tpkgdesc = Qt GUI that makes easy creating and decoding QR codes\n\tpkgver = 2.1\n\tpkgrel = 9\n\turl = https://launchpad.net/qr-tools\n\tarch = any\n\tlicense = GPL3\n\tmakedepends = python-build\n\tmakedepends = python-installer\n\tmakedepends = python-setuptools\n\tmakedepends = python-wheel\n\tdepends = python-pillow\n\tdepends = python-pyqt5\n\tdepends = qrencode\n\tdepends = qt5-multimedia\n\tdepends = zbar\n\tsource = https://launchpad.net/qr-tools/2.0/2.1/+download/qtqr_2.1-0~47~ubuntu24.04.1.tar.gz\n\tsource = qtqr.desktop\n\tsource = qtqr.appdata.xml\n\tsha256sums = bcad4aa7b677c3cce34381f2acb3fc0de33216f8380af3c0365424f4cfdf6d44\n\tsha256sums = 67ea09222b0ad8875e4253f74c02cd88bdd796ac2609a7e594148aefd0f8f565\n\tsha256sums = 1a4739e4c61077e17fdc63b10b329c377b40080b8afd8ae9a2e269d3f5c094b0\n\npkgname = qtqr\n"
+  },
+  "remmina-plugin-rdesktop": {
+   "files": [
+    {
+     "filename": "remmina-plugin-rdesktop-1.3.0.0-6-x86_64.pkg.tar.zst",
+     "pkgname": "remmina-plugin-rdesktop",
+     "sha256": "5d3e8ad972d8f610e1361ba724d8906533087ac73031fb18a542945386d33d25",
+     "size": 13479,
+     "version": "1.3.0.0-6"
+    }
+   ],
+   "key": "024cc7146094a7885c59",
+   "name": "remmina-plugin-rdesktop",
+   "setup": "",
+   "srcinfo": "pkgbase = remmina-plugin-rdesktop\n\tpkgdesc = A protocol plugin for Remmina to open a RDP connection with rdesktop\n\tpkgver = 1.3.0.0\n\tpkgrel = 6\n\turl = http://www.muflone.com/remmina-plugin-rdesktop/\n\tarch = x86_64\n\tlicense = GPL-2.0-or-later\n\tmakedepends = pkg-config\n\tmakedepends = cmake\n\tdepends = gtk3\n\tdepends = remmina\n\tdepends = rdesktop\n\tsource = remmina-plugin-builder_1.4.40.0.tar.gz::https://github.com/muflone/remmina-plugin-builder/archive/1.4.40.0.tar.gz\n\tsource = remmina-plugin-rdesktop_1.3.0.0.tar.gz::https://github.com/muflone/remmina-plugin-rdesktop/archive/1.3.0.0.tar.gz\n\tsha256sums = 2b5c5c662d1f506bfa425ec0ce4defdacca60a94ea784b6fd01ff925823afee7\n\tsha256sums = e37ac667f6ec2eea0fc968875562a7f56addc3284ed1ecb14bca517cbad92e3d\n\npkgname = remmina-plugin-rdesktop\n"
+  },
+  "scala": {
+   "files": [
+    {
+     "filename": "scala-2.13.16-1-any.pkg.tar.zst",
+     "pkgname": "scala",
+     "sha256": "3cb57274beb21b99ae9ace62ab2b7b8120163b9839ecb2480d2ac7ebdc716140",
+     "size": 24025176,
+     "version": "2.13.16-1"
+    },
+    {
+     "filename": "scala-docs-2.13.16-1-any.pkg.tar.zst",
+     "pkgname": "scala-docs",
+     "sha256": "8e38f4e59651ab0dd1048172cdfd8885140d725a7550c87fd68c5b8d67e6646a",
+     "size": 79819967,
+     "version": "2.13.16-1"
+    },
+    {
+     "filename": "scala-sources-2.13.16-1-any.pkg.tar.zst",
+     "pkgname": "scala-sources",
+     "sha256": "67b1b28843bf8821ed0e37b084d5b0e93fe77016e159404727cf6871deb09c8b",
+     "size": 5107837,
+     "version": "2.13.16-1"
+    }
+   ],
+   "key": "98d842057f6478b29c43",
+   "name": "scala",
+   "setup": "",
+   "srcinfo": "pkgbase = scala\n\tpkgdesc = A Java-interoperable language with object-oriented and functional features\n\tpkgver = 2.13.16\n\tpkgrel = 1\n\turl = https://www.scala-lang.org\n\tarch = any\n\tlicense = Apache-2.0\n\tmakedepends = git\n\tmakedepends = sbt\n\tmakedepends = jdk8-openjdk\n\tsource = scala-2.13.16.tar.gz::https://github.com/scala/scala/archive/v2.13.16.tar.gz\n\tsource = scala-docs-2.13.16.tar.xz::https://www.scala-lang.org/files/archive/scala-docs-2.13.16.txz\n\tsha512sums = 2bdf3ccfa81974fc668214eab72c469d1819594a532d9c3e0fa68684d8085427fdce0a00983175f7c67803a023dc540cc757d8179427095306ee5738be851ceb\n\tsha512sums = aacc4e3033b698b2024b7dfd39ca4337a05cd51484f5c7cd7733d54ca85ffe1c0db96ca4ca2a71cc9f4a7d0a68bfa2d0cf02df0ae7a076fbf2b18fcd0a5e302f\n\npkgname = scala\n\tdepends = java-environment\n\toptdepends = scala-docs\n\toptdepends = scala-sources\n\toptdepends = graphviz: generate diagrams\n\npkgname = scala-docs\n\tpkgdesc = Scala documentation\n\tdepends = \n\treplaces = scala-doc\n\treplaces = scala-devel-docs\n\npkgname = scala-sources\n\tpkgdesc = Scala sources\n\tdepends = \n\treplaces = scala-src\n"
+  },
+  "scala-dotty": {
+   "files": [
+    {
+     "filename": "scala-dotty-3.7.4-1-any.pkg.tar.zst",
+     "pkgname": "scala-dotty",
+     "sha256": "b93adee98c031d92d9e581ea220da35f026ef2067ef6e7f0f389c6169f61ff57",
+     "size": 2933,
+     "version": "3.7.4-1"
+    },
+    {
+     "filename": "scala3-3.7.4-1-any.pkg.tar.zst",
+     "pkgname": "scala3",
+     "sha256": "b220d3f3c10cef21de6e6170f22f40f89532106d46c55861ec1040f814deeba1",
+     "size": 146227675,
+     "version": "3.7.4-1"
+    }
+   ],
+   "key": "4ac440e235e53cd4efa5",
+   "name": "scala-dotty",
+   "setup": "",
+   "srcinfo": "pkgbase = scala-dotty\n\tpkgdesc = The Scala 3 compiler, also known as Dotty.\n\tpkgver = 3.7.4\n\tpkgrel = 1\n\turl = http://dotty.epfl.ch\n\tarch = any\n\tlicense = Apache-2.0\n\tdepends = java-environment>=8\n\tsource = https://github.com/lampepfl/dotty/releases/download/3.7.4/scala3-3.7.4.tar.gz\n\tsha256sums = 0f901a029dea183c42d674de6676fc3c5aae7ffd1db95accceada49ea6901e59\n\npkgname = scala-dotty\n\tdepends = java-environment>=8\n\tdepends = scala3\n\npkgname = scala3\n"
+  },
+  "shrinkpdf": {
+   "files": [
+    {
+     "filename": "shrinkpdf-1.2-3-any.pkg.tar.zst",
+     "pkgname": "shrinkpdf",
+     "sha256": "cd4406fa1b676fe066399c2e3278c78e1513a94fc35234830d5a2aec39944d7a",
+     "size": 6166,
+     "version": "1.2-3"
+    }
+   ],
+   "key": "2ac69c6c1975517d3436",
+   "name": "shrinkpdf",
+   "setup": "",
+   "srcinfo": "pkgbase = shrinkpdf\n\tpkgdesc = Tiny shell script to shrink an image pdf\n\tpkgver = 1.2\n\tpkgrel = 3\n\turl = https://github.com/aklomp/shrinkpdf\n\tarch = any\n\tlicense = BSD-3-Clause\n\tdepends = ghostscript\n\tsource = https://github.com/aklomp/shrinkpdf/archive/refs/tags/v1.2.tar.gz\n\tsha256sums = 8040ee876411fdcfe8e74040f700dcf4fc2844a7e6f29c5041e8e73c34af9cd0\n\npkgname = shrinkpdf\n"
+  },
+  "teams-for-linux": {
+   "files": [
+    {
+     "filename": "teams-for-linux-2.36.0-1-x86_64.pkg.tar.zst",
+     "pkgname": "teams-for-linux",
+     "sha256": "320944b16db0fc892405d0d58534174360911e5735384cb927b7d8943212467c",
+     "size": 135954172,
+     "version": "2.36.0-1"
+    }
+   ],
+   "key": "187549d37194cd568a07",
+   "name": "teams-for-linux",
+   "setup": "",
+   "srcinfo": "pkgbase = teams-for-linux\n\tpkgdesc = Unofficial Microsoft Teams client for Linux using Electron.\n\tpkgver = 2.36.0\n\tpkgrel = 1\n\turl = https://github.com/IsmaelMartinez/teams-for-linux\n\tarch = aarch64\n\tarch = armv7h\n\tarch = i686\n\tarch = x86_64\n\tlicense = GPL-3.0-only\n\tmakedepends = nodejs>=18\n\tmakedepends = node-gyp\n\tmakedepends = npm\n\tdepends = gtk3\n\tdepends = libxss\n\tdepends = nss\n\toptdepends = libfido2: WebAuthn with FIDO2 devices\n\tsource = teams-for-linux-2.36.0.tar.gz::https://github.com/IsmaelMartinez/teams-for-linux/archive/v2.36.0.tar.gz\n\tsource = teams-for-linux.desktop\n\tsha256sums = 94fc253d0ceefa18c1543fd6bfa5b4ad7cb3f2cd252a13ff4e41fdcbf740a759\n\tsha256sums = e67c98084736f797c575970935dd773b5c348ea3d9522bc5db733a92361fc05e\n\npkgname = teams-for-linux\n"
+  },
+  "telepresence2": {
+   "files": [
+    {
+     "filename": "telepresence2-2.35.0-1-any.pkg.tar.zst",
+     "pkgname": "telepresence2",
+     "sha256": "36ded1dbf94b667a2f94a1efd765f0acd1b47b67498738cd6104552299c2f2c4",
+     "size": 37304941,
+     "version": "2.35.0-1"
+    }
+   ],
+   "key": "87f4f2baeacb43174ca0",
+   "name": "telepresence2",
+   "setup": "",
+   "srcinfo": "pkgbase = telepresence2\n\tpkgdesc = Local development against a remote Kubernetes or OpenShift cluster\n\tpkgver = 2.35.0\n\tpkgrel = 1\n\turl = https://github.com/telepresenceio/telepresence\n\tarch = any\n\tlicense = Apache-2.0\n\tmakedepends = go\n\tmakedepends = git\n\tmakedepends = make\n\tmakedepends = jq\n\tmakedepends = fuse2\n\tdepends = sshfs\n\tsource = telepresence2-2.35.0.tar.gz::https://github.com/telepresenceio/telepresence/archive/refs/tags/v2.35.0.tar.gz\n\tsha512sums = 26aae890c10957a3ab09439b7b5608d4f5e3e060174e36f1aaa422f28bd23d1e4cc0b15143836a5d1e9afa5810bfef1e16eeeb7d20bfd916c9765763f7d72d37\n\npkgname = telepresence2\n"
+  },
+  "vim-puppet": {
+   "files": [
+    {
+     "filename": "vim-puppet-3.1.0.0-1-any.pkg.tar.zst",
+     "pkgname": "vim-puppet",
+     "sha256": "aed025292aff2c69f892d237a28d42daa540f184688336287544624833394f33",
+     "size": 16495,
+     "version": "3:1.0.0-1"
+    }
+   ],
+   "key": "d7f9773ac3bdbca023a1",
+   "name": "vim-puppet",
+   "setup": "",
+   "srcinfo": "pkgbase = vim-puppet\n\tpkgdesc = Puppet language syntax highlighting for vim.\n\tpkgver = 1.0.0\n\tpkgrel = 1\n\tepoch = 3\n\turl = https://github.com/rodjek/vim-puppet\n\tarch = any\n\tlicense = Apache-2.0\n\tdepends = vim\n\tsource = vim-puppet-1.0.0.tar.gz::https://github.com/rodjek/vim-puppet/archive/refs/tags/1.0.0.tar.gz\n\tsha256sums = 6d56d2260507482a48cded0b24191a15a3fb7b71f82df1ecbb2d4d036859a6be\n\npkgname = vim-puppet\n"
+  },
+  "yay": {
+   "files": [
+    {
+     "filename": "yay-13.1.1-1-x86_64.pkg.tar.zst",
+     "pkgname": "yay",
+     "sha256": "670105ef7431389726b6d9f89f3949b1a95a2897198466f7da8ae72f1da5062c",
+     "size": 4968824,
+     "version": "13.1.1-1"
+    }
+   ],
+   "key": "31804f842233ca725ae7",
+   "name": "yay",
+   "setup": "",
+   "srcinfo": "pkgbase = yay\n\tpkgdesc = Yet another yogurt. Pacman wrapper and AUR helper written in go.\n\tpkgver = 13.1.1\n\tpkgrel = 1\n\turl = https://github.com/Jguer/yay\n\tarch = i686\n\tarch = pentium4\n\tarch = x86_64\n\tarch = arm\n\tarch = armv7h\n\tarch = armv6h\n\tarch = aarch64\n\tarch = riscv64\n\tlicense = GPL-3.0-or-later\n\tmakedepends = go>=1.27\n\tdepends = pacman>6.1\n\tdepends = git\n\toptdepends = sudo: privilege elevation\n\toptdepends = doas: privilege elevation\n\toptions = !lto\n\tsource = yay-13.1.1.tar.gz::https://github.com/Jguer/yay/archive/v13.1.1.tar.gz\n\tsha256sums = 5a237620eba62a57f262b4d77b37850cea4fa0beda474c9d3673956a5314a093\n\npkgname = yay\n"
+  },
+  "yubico-authenticator": {
+   "files": [
+    {
+     "filename": "yubico-authenticator-7.5.2-1-x86_64.pkg.tar.zst",
+     "pkgname": "yubico-authenticator",
+     "sha256": "81ff4004c035622dca47794c1e648dc506ff93bb128db033066b1498af0365ce",
+     "size": 17973058,
+     "version": "7.5.2-1"
+    }
+   ],
+   "key": "9807e5023c992ec5e6b4",
+   "name": "yubico-authenticator",
+   "setup": "",
+   "srcinfo": "pkgbase = yubico-authenticator\n\tpkgdesc = Yubico Authenticator for Desktop\n\tpkgver = 7.5.2\n\tpkgrel = 1\n\turl = https://developers.yubico.com/yubioath-flutter\n\tarch = x86_64\n\tarch = aarch64\n\tlicense = Apache-2.0\n\tmakedepends = cargo\n\tmakedepends = cargo-about\n\tmakedepends = clang\n\tmakedepends = cmake\n\tmakedepends = desktop-file-utils\n\tmakedepends = fvm\n\tmakedepends = git\n\tmakedepends = imagemagick\n\tmakedepends = ninja\n\tmakedepends = patchelf\n\tdepends = ccid\n\tdepends = dbus\n\tdepends = gtk3\n\tdepends = libepoxy\n\tdepends = libgcc\n\tdepends = libnotify\n\tdepends = libstdc++\n\tdepends = libx11\n\tdepends = libxi\n\tdepends = pcsclite\n\tdepends = systemd-libs\n\tsource = git+https://github.com/Yubico/yubioath-flutter.git#tag=7.5.2?signed\n\tsource = git+https://github.com/Yubico/yubikey-manager.git\n\tvalidpgpkeys = 20EE325B86A81BCBD3E56798F04367096FBA95E8\n\tvalidpgpkeys = C28ED3753F01B4B097A1B306948B29C5F1E063ED\n\tvalidpgpkeys = AF511D2CBC0F973E5D308054325C8E4AE2E6437D\n\tsha256sums = 859db05fcf772d0d3e16b2dfa13b4042a98351a674281befee2596713cc9d6a6\n\tsha256sums = SKIP\n\npkgname = yubico-authenticator\n"
+  }
+ },
+ "unreferenced": {
+  "teams-for-linux-2.35.1-1-x86_64.pkg.tar.zst": 1798290517.986018,
+  "telepresence2-2.34.1-1-any.pkg.tar.zst": 1798206703.12099
+ }
+}
