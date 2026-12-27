@@ -4,6 +4,7 @@ import argparse
 import html
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -153,7 +154,20 @@ def local_run(config: Config, storage: Storage, args: argparse.Namespace) -> int
     return 1 if missing else 0
 
 
+def _parse_checked(text: str) -> dict[str, str]:
+    try:
+        checked = json.loads(text)
+    except ValueError as e:
+        raise Error(f"--checked: {e}") from e
+    if not isinstance(checked, dict) or not all(
+        isinstance(commit, str) and re.fullmatch("[0-9a-f]{40}", commit) for commit in checked.values()
+    ):
+        raise Error("--checked: expected package names and commits")
+    return checked
+
+
 def update_recipes(config: Config, _: Storage, args: argparse.Namespace) -> int:
+    checked = None if args.checked is None else _parse_checked(args.checked)
     rows = []
 
     def report(candidate: Candidate, reason: str) -> None:
@@ -167,11 +181,14 @@ def update_recipes(config: Config, _: Storage, args: argparse.Namespace) -> int:
             print(f"{candidate.name}: not updated, {reason}", flush=True)
 
     updates = update(config, args.names, args.dry_run, lambda recipes: generate_srcinfo(config, recipes), report,
-                     to=args.to)
+                     to=args.to, checked=checked)
+    if args.github_output:
+        _set_outputs({"checked": json.dumps({update.name: update.candidate.head for update in updates})})
     if not updates and not rows:
         print("no updates")
     if path := os.environ.get("GITHUB_STEP_SUMMARY"):
-        verb = "Can be updated automatically" if args.dry_run else "Updated"
+        # With --github-output, another job does the update.
+        verb = "Can be updated automatically" if args.dry_run or args.github_output else "Updated"
         rows += [(update.candidate, f"{verb} to {update.version}") for update in updates]
         with open(path, "a") as file:
             file.write(_update_summary(rows))
@@ -228,6 +245,10 @@ def main() -> int:
     command.add_argument("--dry-run", action="store_true", help="only show what would be updated")
     command.add_argument("--to", metavar="commit",
                          help="check the recipes of this commit, e.g. of a pull request (needs --dry-run)")
+    command.add_argument("--github-output", action="store_true",
+                         help="used by the workflows: write the updates as an output for --checked")
+    command.add_argument("--checked", metavar="json",
+                         help="used by the workflows: only make these updates, without evaluating PKGBUILDs")
     command.set_defaults(function=update_recipes, storage=LocalStorage)
 
     command = commands.add_parser("maintainers", help="accept the current AUR maintainers and remove a rebuild "

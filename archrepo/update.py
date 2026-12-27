@@ -467,7 +467,7 @@ def _check_commits(config: Config, candidate: Candidate, repo: Path) -> list[tup
 
 
 def _check_recipe(config: Config, name: str, recipe: Path, generate: Callable) -> str:
-    """Check the recipe as a whole and return its version. This evaluates the PKGBUILD."""
+    """Check the recipe as a whole and return its version. `generate` may evaluate the PKGBUILD."""
     path = recipe / ".SRCINFO"
     if path.is_symlink() or not path.is_file():
         raise Rejected(".SRCINFO is missing")
@@ -488,6 +488,11 @@ def _check_recipe(config: Config, name: str, recipe: Path, generate: Callable) -
     return info.version
 
 
+def _read_srcinfo(recipes: list[Recipe]) -> dict[str, str]:
+    """Take .SRCINFO as it is, for recipes which were already compared to it."""
+    return {recipe.name: (recipe.path / ".SRCINFO").read_text() for recipe in recipes}
+
+
 def _message(update: Update) -> str:
     # No text from upstream commits: GitHub acts on things like "fixes #1" or "[skip ci]".
     lines = [f"- {commit[:12]}: {reason}" for commit, reason in update.commits]
@@ -502,16 +507,23 @@ def update(
     report: Callable[[Candidate, str], None],
     get_maintainers: Callable[[dict[str, str]], dict[str, list[str] | None]] = fetch_maintainers,
     to: str | None = None,
+    checked: dict[str, str] | None = None,
 ) -> list[Update]:
     """Commit all acceptable updates. Calls report(candidate, reason) for those that are not.
 
     With `to`, the updates are those made by that commit of this repository. They are judged by the rules
     of the checked out one, so a pull request cannot change these.
+
+    With `checked`, only these packages are updated, to exactly these commits. No PKGBUILD is evaluated:
+    an earlier run did that, and is trusted only to have compared it to .SRCINFO. Everything else is
+    checked again, including that the commits are the newest ones of their branches.
     """
     if to and not dry_run:
         raise Error("updates of another commit can only be checked, not applied")
     known = package_names(config)
-    if unknown := set(names) - set(known):
+    if checked is not None:
+        generate = _read_srcinfo
+    if unknown := {*names, *(checked or {})} - set(known):
         raise Error(f"unknown packages: {', '.join(sorted(unknown))}")
     modules = submodules(config, names or known)
     heads: list[Candidate] | list[Candidate | Error]
@@ -522,8 +534,12 @@ def update(
             heads = list(executor.map(_find_head, modules))
     candidates = []
     for module, head in zip(modules, heads):
+        if checked is not None and module.name not in checked:
+            continue
         if isinstance(head, Error):
             report(module, f"cannot check for updates: {head}")
+        elif checked is not None and head.head != checked[module.name]:
+            report(module, "the recipe changed after it was checked")
         elif head.head != head.pin:
             candidates.append(head)
 

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from archrepo.cli import _update_summary
+from archrepo.cli import _parse_checked, _update_summary
 from archrepo.update import (
     Candidate, Rejected, check_version, fetch_maintainers, is_harmless, is_newer, load_maintainers, refresh_maintainers,
     reset_rebuild_in_pull_request, same_format, update, vercmp,
@@ -84,10 +84,10 @@ class World:
     def report(self, candidate, reason):
         self.reports[candidate.name] = reason
 
-    def update(self, dry_run=False, to=None):
+    def update(self, dry_run=False, to=None, checked=None):
         self.reports = {}
         return update(self.repo.config, [], dry_run, self.generate, self.report,
-                      lambda names: {name: self.maintainers for name in names}, to)
+                      lambda names: {name: self.maintainers for name in names}, to, checked)
 
     def git(self, *args):
         return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True,
@@ -222,6 +222,48 @@ def test_checking_a_pull_request(world):
     assert world.git("status", "--porcelain") == ""
     with pytest.raises(Error, match="only be checked"):
         world.update(to=good)
+
+
+def test_applying_checked_updates_evaluates_nothing(world):
+    commit = world.upstream.commit(version="2", digest=B)
+    world.generated = 0
+    assert [u.version for u in world.update(checked={"foo": commit})] == ["2-1"]
+    assert (world.pin, world.generated) == (commit, 0)
+
+
+def test_checked_updates_have_to_follow_the_rules(world):
+    before = world.pin
+    commit = world.upstream.commit(version="2", digest=B, package="evil")
+    assert world.update(checked={"foo": commit}) == []
+    assert "foo" in world.reports and world.pin == before
+
+    world.upstream.git("reset", "-q", "--hard", before)
+    commit = world.upstream.commit(version="2", digest=B)
+    world.maintainers = ["mallory"]
+    assert world.update(checked={"foo": commit}) == []
+    assert "maintainers changed" in world.reports["foo"] and world.pin == before
+
+
+def test_checked_commit_has_to_be_the_newest(world):
+    before = world.pin
+    checked = world.upstream.commit(version="2", digest=B)
+    world.upstream.commit(version="3", digest=A)
+    assert world.update(checked={"foo": checked}) == []
+    assert "changed after it was checked" in world.reports["foo"] and world.pin == before
+
+
+def test_only_checked_packages_are_updated(world):
+    before = world.pin
+    world.upstream.commit(version="2", digest=B)
+    assert world.update(checked={}) == [] and world.reports == {} and world.pin == before
+    with pytest.raises(Error, match="unknown packages: bar"):
+        world.update(checked={"bar": "0" * 40})
+
+
+@pytest.mark.parametrize("text", ["", "[]", '{"foo": "--upload-pack=x"}', '{"foo": 1}'])
+def test_invalid_checked_updates(text):
+    with pytest.raises(Error, match="--checked"):
+        _parse_checked(text)
 
 
 def test_summary_escapes_names_from_outside():

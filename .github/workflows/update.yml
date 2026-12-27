@@ -8,17 +8,26 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # push to master
-  actions: write # start the build
+  contents: read
 
 concurrency:
   group: update
 
+env:
+  GIT_AUTHOR_NAME: github-actions[bot]
+  GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+  GIT_COMMITTER_NAME: github-actions[bot]
+  GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+
 jobs:
-  update:
+  # Evaluates PKGBUILDs (in a container), so it gets no write access. Its commits are thrown away.
+  check:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+      checked: ${{ steps.update.outputs.checked }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,17 +35,38 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
-      - run: pip install --quiet PyYAML
-      # Without a token, because this evaluates PKGBUILDs (in a container).
+      - run: pip install --quiet -r requirements.txt
+      - name: Check for updates
+        id: update
+        run: |
+          python -m archrepo update --github-output
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Does not trust the first job: it applies all rules again, but never evaluates a PKGBUILD.
+  update:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # push to master
+      actions: write # start the build
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: pip install --quiet -r requirements.txt
       - name: Update recipes
         id: update
         env:
-          GIT_AUTHOR_NAME: github-actions[bot]
-          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-          GIT_COMMITTER_NAME: github-actions[bot]
-          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          CHECKED: ${{ needs.check.outputs.checked }}
         run: |
-          python -m archrepo update
+          python -m archrepo update --checked "$CHECKED"
           if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi

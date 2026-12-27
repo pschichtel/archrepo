@@ -108,6 +108,10 @@ python -m archrepo update foo           # commit the update locally
 The summary of each *Update recipes* run lists all updates and why they were not made. Pull requests have the
 same list in the summary of their *Packages* run. It uses the rules, keys and maintainers of `master`.
 
+The workflow has two jobs. The first one evaluates the `PKGBUILD`s and has no write access. The second one
+may push. It never evaluates a `PKGBUILD` and checks all rules again. It only relies on the first job for the
+comparison with `.SRCINFO`.
+
 **Trusted keys** are `.asc` (GPG, `gpg --armor --export`) or `.pub` (SSH) files:
 
 - `trusted-keys/` applies to all packages.
@@ -124,7 +128,7 @@ works with a self-hosted Renovate which allows the commands in its global config
 
 ```js
 allowedCommands: [
-  "^python3 -m pip install --quiet PyYAML$",
+  "^python3 -m pip install --quiet -r requirements\\.txt$",
   "^python3 -m archrepo maintainers packages/[a-z0-9@._+-]+/recipe$",
 ],
 ```
