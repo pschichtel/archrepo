@@ -137,6 +137,26 @@ def load_package_config(directory: Path) -> PackageConfig:
     return config
 
 
+def set_rebuild(directory: Path, value: int) -> None:
+    """Change 'rebuild' in package.yaml, but keep everything else, including comments."""
+    path = directory / "package.yaml"
+    before = path.read_text() if path.exists() else ""
+    text = re.sub(r"^rebuild:.*(\n|\Z)", "", before, flags=re.MULTILINE)
+    if value:
+        text = f"{text.rstrip()}\nrebuild: {value}\n".lstrip()
+    if text.strip():
+        path.write_text(text)
+    else:
+        path.unlink(missing_ok=True)
+    try:
+        valid = load_package_config(directory).rebuild == value
+    except Error:
+        valid = False
+    if not valid:
+        path.write_text(before)
+        raise Error(f"{path}: cannot change 'rebuild'")
+
+
 def package_names(config: Config) -> list[str]:
     base = config.root / "packages"
     names = sorted(p.name for p in base.iterdir() if p.is_dir()) if base.exists() else []

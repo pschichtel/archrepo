@@ -53,7 +53,7 @@ To remove a package, delete its folder (`git rm`).
 | `install` | `[]` | Packages installed before makepkg resolves dependencies, e.g. to pick a JDK |
 | `setup` | `[]` | Commands run as root after that, e.g. `archlinux-java set java-21-openjdk` |
 | `check` | `true` | Run `check()` |
-| `rebuild` | `0` | `2` turns `pkgrel=1` into `1.2` |
+| `rebuild` | `0` | `2` turns `pkgrel=1` into `1.2`. Removed by updates to a newer version |
 | `cache` | `[]` | Kept between builds: `ccache`, `go`, `cargo`, `gradle`, `sbt`, `build-dir` (makepkg's build directory) |
 | `free_disk` | `false` | Remove preinstalled software from the GitHub runner first |
 | `runner` | `{}` | GitHub runner label by architecture, e.g. `{x86_64: my-runner}`. The default is in `config.yaml` |

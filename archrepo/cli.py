@@ -18,7 +18,7 @@ from .publish import publish
 from .run import build_all
 from .sign import Signer
 from .storage import LocalStorage, Storage
-from .update import Candidate, refresh_maintainers, update
+from .update import Candidate, refresh_maintainers, reset_rebuild_in_pull_request, update
 from .util import Error, run
 
 
@@ -195,6 +195,8 @@ def update_maintainers(config: Config, _: Storage, args: argparse.Namespace) -> 
         if name not in package_names(config):
             raise Error(f"unknown package: {name}")
         print(f"{name}: {refresh_maintainers(config, name)}")
+        if reset_rebuild_in_pull_request(config, name):
+            print(f"{name}: removed 'rebuild', the new version does not need it")
     return 0
 
 
@@ -228,7 +230,8 @@ def main() -> int:
                          help="check the recipes of this commit, e.g. of a pull request (needs --dry-run)")
     command.set_defaults(function=update_recipes, storage=LocalStorage)
 
-    command = commands.add_parser("maintainers", help="accept the current AUR maintainers (used by Renovate)")
+    command = commands.add_parser("maintainers", help="accept the current AUR maintainers and remove a rebuild "
+                                                      "which is not needed anymore (used by Renovate)")
     command.add_argument("names", nargs="+", metavar="package", help="name or path of the recipe")
     command.set_defaults(function=update_maintainers, storage=LocalStorage)
 

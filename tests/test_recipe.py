@@ -4,7 +4,7 @@ import shutil
 import pytest
 
 from archrepo.build import asset_name, makepkg_conf, source_name
-from archrepo.config import PackageConfig, load_config, load_package_config
+from archrepo.config import PackageConfig, load_config, load_package_config, set_rebuild
 from archrepo.recipe import Srcinfo, prepare
 from archrepo.util import Error
 
@@ -74,6 +74,27 @@ def test_broken_patch_is_an_error(repo):
     (recipe.parent / "patches" / "1.patch").write_text(PATCH)
     with pytest.raises(Error, match="1.patch does not apply"):
         key(repo)
+
+
+@pytest.mark.parametrize("before, value, after", [
+    (None, 1, "rebuild: 1\n"),
+    ("rebuild: 1\n", 0, None),
+    ("# why\nrebuild: 1\ncheck: false\n", 2, "# why\ncheck: false\nrebuild: 2\n"),
+    ("check: false", 1, "check: false\nrebuild: 1\n"),
+])
+def test_set_rebuild(tmp_path, before, value, after):
+    path = tmp_path / "package.yaml"
+    if before:
+        path.write_text(before)
+    set_rebuild(tmp_path, value)
+    assert (path.read_text() if path.exists() else None) == after
+
+
+def test_set_rebuild_with_unusual_yaml(tmp_path):
+    (tmp_path / "package.yaml").write_text("{rebuild: 1}")
+    with pytest.raises(Error, match="cannot change"):
+        set_rebuild(tmp_path, 2)
+    assert (tmp_path / "package.yaml").read_text() == "{rebuild: 1}"
 
 
 def test_rebuild_extends_pkgrel(repo):

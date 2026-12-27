@@ -20,7 +20,7 @@ from pathlib import Path
 
 import yaml
 
-from .config import Config, load_package_config, package_names
+from .config import Config, load_package_config, package_names, set_rebuild
 from .recipe import Recipe, Srcinfo, copy_recipe, prepare
 from .util import Error, run
 
@@ -261,6 +261,45 @@ def check_unsigned(repo: Path, commit: str, author: str) -> None:
     if not is_harmless(old, new):
         raise Rejected("changes more than versions and hashes in PKGBUILD")
     check_version(old, new)
+
+
+# Rebuilds
+
+
+def is_newer(old: str, new: str) -> bool:
+    """Compare complete versions."""
+    def split(version: str) -> tuple[int, str, str]:
+        epoch, _, rest = version.rpartition(":")
+        ver, _, rel = rest.rpartition("-")
+        return int(epoch or 0), ver, rel
+
+    (old_epoch, *old_rest), (new_epoch, *new_rest) = split(old), split(new)
+    if old_epoch != new_epoch:
+        return new_epoch > old_epoch
+    return next((c > 0 for a, b in zip(old_rest, new_rest) if (c := vercmp(a, b))), False)
+
+
+def reset_rebuild(config: Config, name: str, pin: str) -> bool:
+    """Remove 'rebuild' if the checked out recipe is newer than the rebuilt version of the pinned one.
+
+    Has to be part of the same commit as the new recipe, otherwise the package is built twice.
+    """
+    directory = config.root / "packages" / name
+    rebuild = load_package_config(directory).rebuild
+    if not rebuild:
+        return False
+    recipe = directory / "recipe"
+    old = Srcinfo.parse(git(recipe, "show", f"{pin}:.SRCINFO")).version
+    if not is_newer(f"{old}.{rebuild}", Srcinfo.parse((recipe / ".SRCINFO").read_text()).version):
+        return False
+    set_rebuild(directory, 0)
+    return True
+
+
+def reset_rebuild_in_pull_request(config: Config, name: str) -> bool:
+    """The same for Renovate, which has checked out the new recipe, but not committed it yet."""
+    module = next(iter(submodules(config, [name])), None)
+    return module is not None and reset_rebuild(config, name, module.pin)
 
 
 # Maintainers
@@ -523,6 +562,7 @@ def update(
     updates = []
     for candidate in candidates:
         name = candidate.name
+        settings = f"packages/{name}/package.yaml"
         repo = None
         accepted = False
         try:
@@ -542,8 +582,18 @@ def update(
             version = _check_recipe(config, name, repo, generate)
             result = Update(candidate, version, commits)
             if not dry_run:
-                git(config.root, "add", "--", candidate.path)
-                git(config.root, "commit", "--quiet", "-m", _message(result), "--", candidate.path)
+                paths = [candidate.path]
+                if git(config.root, "status", "--porcelain", "--", settings):
+                    print(f"{name}: package.yaml has uncommitted changes, leaving it alone")
+                elif reset_rebuild(config, name, candidate.pin):
+                    paths.append(settings)
+                try:
+                    git(config.root, "add", "--", *paths)
+                    git(config.root, "commit", "--quiet", "-m", _message(result), "--", *paths)
+                except Error:
+                    if settings in paths:
+                        git(config.root, "checkout", "--quiet", "HEAD", "--", settings)
+                    raise
             accepted = True
             updates.append(result)
             print(f"{name}: {'can be updated' if dry_run else 'updated'} to {version}", flush=True)

@@ -10,8 +10,8 @@ import pytest
 
 from archrepo.cli import _update_summary
 from archrepo.update import (
-    Candidate, Rejected, check_version, fetch_maintainers, is_harmless, load_maintainers, refresh_maintainers, same_format,
-    update, vercmp,
+    Candidate, Rejected, check_version, fetch_maintainers, is_harmless, is_newer, load_maintainers, refresh_maintainers,
+    reset_rebuild_in_pull_request, same_format, update, vercmp,
 )
 from archrepo.util import Error
 
@@ -403,6 +403,65 @@ def test_signed_commits_may_downgrade(world, keys):
     trust(world, keys, "good.asc")
     sign(world, keys, "good", version="0")
     assert world.update()
+
+
+REBUILT = "# keep\ncache: [go]\nrebuild: 2\n"
+
+
+def rebuilt(world):
+    settings = world.root / "packages/foo/package.yaml"
+    settings.write_text(REBUILT)
+    world.git("add", "-A")
+    world.git("commit", "-q", "-m", "rebuild")
+    return settings
+
+
+def test_update_removes_rebuild(world):
+    settings = rebuilt(world)
+    world.upstream.commit(version="2")
+    assert world.update()
+    assert settings.read_text() == "# keep\ncache: [go]\n"
+    assert world.git("status", "--porcelain") == ""
+    assert world.git("show", "--name-only", "--format=").split() == ["packages/foo/package.yaml", "packages/foo/recipe"]
+
+
+def test_dry_run_and_downgrades_keep_rebuild(world, keys):
+    settings = rebuilt(world)
+    world.upstream.commit(version="2")
+    assert world.update(dry_run=True)
+    assert settings.read_text() == REBUILT
+    trust(world, keys, "good.asc")
+    sign(world, keys, "good", version="0")
+    assert world.update()
+    assert settings.read_text() == REBUILT
+
+
+def test_own_changes_of_settings_are_kept(world):
+    settings = rebuilt(world)
+    settings.write_text(REBUILT + "check: false\n")
+    world.upstream.commit(version="2")
+    assert world.update()
+    assert settings.read_text() == REBUILT + "check: false\n"
+    assert world.git("status", "--porcelain") == "M packages/foo/package.yaml"
+
+
+def test_renovate_removes_rebuild(world):
+    settings = rebuilt(world)
+    assert not reset_rebuild_in_pull_request(world.repo.config, "foo")
+    commit = world.upstream.commit(version="2")
+    recipe = world.root / "packages/foo/recipe"
+    for args in (("fetch", "-q"), ("checkout", "-q", commit)):
+        subprocess.run(["git", "-C", str(recipe), *args], check=True, capture_output=True)
+    assert reset_rebuild_in_pull_request(world.repo.config, "foo")
+    assert "rebuild" not in settings.read_text()
+
+
+@pytest.mark.parametrize("old, new, expected", [
+    ("1-2.1", "1-3", True), ("1-2.1", "1-2", False), ("1-2.5", "1-2.2", False), ("1-1.1", "2-1", True),
+    ("1:1-1.1", "2-1", False), ("2-1.1", "1:1-1", True), ("1-1", "1-1", False),
+])
+def test_is_newer(old, new, expected):
+    assert is_newer(old, new) == expected
 
 
 def test_orphaned(world):
