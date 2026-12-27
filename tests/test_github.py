@@ -1,12 +1,16 @@
+import argparse
 import json
 import shutil
 import subprocess
+import time
 import zipfile
 from pathlib import Path
 
 import pytest
 
+from archrepo.cli import github_plan
 from archrepo.github import GitHubStorage, build_artifact, cache_artifact, failure_artifact
+from archrepo.plan import Plan
 from archrepo.state import Build, PackageFile, State
 from archrepo.storage import write_build
 from archrepo.util import Error
@@ -100,7 +104,7 @@ def test_publish(repo, storage, remote, tmp_path):
     (tmp_path / "cache").mkdir()
     old, new = (remote.upload(cache_artifact("x86_64", "foo"), tmp_path / "cache") for _ in range(2))
 
-    def publish(state, files, expired):
+    def publish(state, files):
         packages, site = tmp_path / "packages", tmp_path / "site"
         for directory in (packages, site):
             shutil.rmtree(directory, ignore_errors=True)
@@ -110,10 +114,10 @@ def test_publish(repo, storage, remote, tmp_path):
         (site / "x86_64" / "test.db").write_text("db")
         for name in files:
             (packages / name).write_text(name)
-        GitHubStorage(repo.config).publish(packages, site, state, expired)
+        GitHubStorage(repo.config).publish(packages, site, state)
 
     state = State(packages={"foo": Build("foo", "k", "", [])})
-    publish(state, ["a.pkg.tar.zst", "a.pkg.tar.zst.sig"], [])
+    publish(state, ["a.pkg.tar.zst", "a.pkg.tar.zst.sig"])
     assert not (remote.root / "artifacts" / f"{old}.json").exists()
     assert (remote.root / "artifacts" / f"{new}.json").exists()
     fresh = GitHubStorage(repo.config)
@@ -121,12 +125,32 @@ def test_publish(repo, storage, remote, tmp_path):
     fresh.fetch_metadata(tmp_path)
     assert (tmp_path / "test.db").read_text() == "db"
 
-    publish(State(), ["b.pkg.tar.zst"], ["a.pkg.tar.zst"])
+    publish(State(), ["b.pkg.tar.zst"])
     assert json.loads(remote.show("x86_64/state.json"))["packages"] == {}
-    assert (remote.root / "deleted").read_text().split() == ["a.pkg.tar.zst", "a.pkg.tar.zst.sig"]
     log = subprocess.run(["git", "-C", str(remote.git), "log", "--oneline", "gh-pages"],
                          capture_output=True, text=True)
     assert len(log.stdout.splitlines()) == 1
+
+
+def test_deleting_packages(storage, remote, capsys):
+    directory = remote.root / "assets" / "x86_64"
+    directory.mkdir(parents=True)
+    for name in ("a", "a.sig", "b", "b.sig", "c"):
+        (directory / name).write_text("x")
+    (remote.root / "undeletable").write_text("b.sig")
+    assert storage.delete_packages(["a", "b", "c", "already-gone"]) == ["a", "c", "already-gone"]
+    assert (remote.root / "deleted").read_text().split() == ["a", "a.sig", "b", "c"]
+    assert "::warning title=Cleanup::b was not deleted" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("age, publish", [(6, "false"), (8, "true")])
+def test_expired_files_cause_a_publish_run(repo, remote, tmp_path, monkeypatch, age, publish):
+    publish_state(repo.config, State(unreferenced={"old": time.time() - age * 24 * 3600}), tmp_path / "w")
+    monkeypatch.setattr("archrepo.cli._check_out_recipes", lambda config: None)
+    monkeypatch.setattr("archrepo.cli.make_plan", lambda *_: Plan({}, []))
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "output"))
+    github_plan(repo.config, GitHubStorage(repo.config), argparse.Namespace(retry_failed=False))
+    assert f"publish={publish}" in (tmp_path / "output").read_text().splitlines()
 
 
 def test_renamed_asset_is_detected_before_pages_change(storage, remote, tmp_path):
@@ -134,7 +158,7 @@ def test_renamed_asset_is_detected_before_pages_change(storage, remote, tmp_path
     (tmp_path / "site").mkdir()
     (tmp_path / "packages" / "a-1:1-1-any.pkg.tar.zst").write_text("x")
     with pytest.raises(Error, match="did not arrive"):
-        storage.publish(tmp_path / "packages", tmp_path / "site", State(), [])
+        storage.publish(tmp_path / "packages", tmp_path / "site", State())
     assert GitHubStorage(storage.config).load_state() == State()
 
 
@@ -158,7 +182,7 @@ def publish_state(config, state: State, work: Path, storage=None):
     packages.mkdir()
     (site / config.arch / "state.json").write_text(state.dumps())
     (packages / f"{config.arch}.pkg.tar.zst").write_text("x")
-    (storage or GitHubStorage(config)).publish(packages, site, state, [])
+    (storage or GitHubStorage(config)).publish(packages, site, state)
 
 
 def test_architectures_keep_each_others_files(repo, remote, tmp_path):

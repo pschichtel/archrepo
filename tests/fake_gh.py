@@ -43,7 +43,10 @@ if args[0] == "api":
         ]]))
     elif match := re.fullmatch(r"releases/assets/(\d+)", url.path):
         assert "--method=DELETE" in args
-        (root / "deleted").open("a").write(sorted(assets.glob("*/*"))[int(match[1])].name + "\n")
+        name = sorted(assets.glob("*/*"))[int(match[1])].name
+        if (root / "undeletable").exists() and name in (root / "undeletable").read_text().split():
+            sys.exit("HTTP 502")
+        (root / "deleted").open("a").write(name + "\n")
     else:
         sys.exit(f"unexpected path {path}")
 elif args[:2] == ["release", "create"]:

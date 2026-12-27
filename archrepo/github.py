@@ -182,7 +182,23 @@ class GitHubStorage(Storage):
              "--notes", "Files of the pacman repository, managed automatically."])
         return {}
 
-    def publish(self, packages: Path, site: Path, state: State, expired: list[str]) -> None:
+    def delete_packages(self, names: list[str]) -> list[str]:
+        assets = self._assets() if names else {}
+        gone = []
+        for name in names:
+            try:
+                for filename in (name, f"{name}.sig"):
+                    if filename in assets:
+                        self._api(f"releases/assets/{assets[filename]['id']}", "--method=DELETE")
+            except Error as e:
+                reason = " ".join(str(e).split()).replace("%", "%25")
+                print(f"::warning title=Cleanup::{name} was not deleted, trying again next time: {reason}")
+            else:
+                print(f"deleted {name}")
+                gone.append(name)
+        return gone
+
+    def publish(self, packages: Path, site: Path, state: State) -> None:
         files = sorted(packages.iterdir())
         assets = self._assets()
         if len(assets.keys() | {f.name for f in files}) > MAX_ASSETS:
@@ -203,10 +219,6 @@ class GitHubStorage(Storage):
         self._push_pages(site)
 
         # From here on the new state is live, only cleaning up is left.
-        for name in expired:
-            for filename in (name, f"{name}.sig"):
-                if filename in assets:
-                    self._api(f"releases/assets/{assets[filename]['id']}", "--method=DELETE")
         for name in state.packages:
             for artifact in self._artifacts(cache_artifact(self.config.arch, name))[1:]:
                 self._api(f"actions/artifacts/{artifact['id']}", "--method=DELETE")

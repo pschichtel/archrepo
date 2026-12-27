@@ -14,8 +14,6 @@ from .state import Build, State
 from .storage import Storage
 from .util import Error, sha256
 
-GRACE = 7 * 24 * 3600  # how long replaced files stay available for clients with an old database
-
 
 def _update_databases(config: Config, packages: Path, site: Path, dropped: list[str]) -> None:
     """Add all files in packages to the databases in site and drop the given package names."""
@@ -132,17 +130,18 @@ def publish(config: Config, plan: Plan, storage: Storage, signer: Signer | None)
             state.packages.pop(name, None)
             state.failed.pop(name, None)
 
+        now = time.time()
+        for name in old_files - state.filenames():
+            state.unreferenced.setdefault(name, now)
+        # Before the new state is published, so that files are only forgotten once they are gone.
+        # The published databases have not contained them for a long time.
+        for name in storage.delete_packages(state.expired()):
+            del state.unreferenced[name]
+
         unsigned = storage.unsigned_packages(state) if signer else []
         if state.dumps() == before and not unsigned and state.packages:
             print("nothing to publish")
             return missing
-
-        now = time.time()
-        for name in old_files - state.filenames():
-            state.unreferenced.setdefault(name, now)
-        expired = [n for n, since in state.unreferenced.items() if now - since > GRACE]
-        for name in expired:
-            del state.unreferenced[name]
 
         storage.fetch_metadata(repo_dir)
         current = {f.pkgname for b in state.packages.values() for f in b.files}
@@ -156,7 +155,7 @@ def publish(config: Config, plan: Plan, storage: Storage, signer: Signer | None)
         states = {a: state if a == config.arch else storage.load_state(a) for a in config.architectures}
         (repo_dir / "state.json").write_text(state.dumps())
         (site / "index.html").write_text(_index(config, states, signer is not None))
-        storage.publish(packages, site, state, expired)
+        storage.publish(packages, site, state)
         print(f"published {len(new_files)} new files, {len(state.packages)} recipes in total")
         return missing
     finally:

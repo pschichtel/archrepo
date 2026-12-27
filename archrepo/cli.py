@@ -90,7 +90,8 @@ def github_plan(config: Config, storage: Storage, args: argparse.Namespace) -> i
             raise Error("GitHub supports at most 256 builds per level")
         outputs[f"level{number}"] = json.dumps(entries)
     outputs["publish"] = json.dumps(
-        bool(plan.with_status(BUILD) or plan.with_status(REUSABLE) or plan.removed)
+        bool(plan.with_status(BUILD) or plan.with_status(REUSABLE) or plan.removed
+             or storage.load_state().expired())
     )
     target = config.work / "plan"
     shutil.rmtree(target, ignore_errors=True)

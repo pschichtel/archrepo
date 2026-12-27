@@ -65,8 +65,12 @@ class Storage(ABC):
         """Copy the published databases, if any, to dest."""
 
     @abstractmethod
-    def publish(self, packages: Path, site: Path, state: State, expired: list[str]) -> None:
-        """Publish new package files first, then the site, then delete expired package files."""
+    def delete_packages(self, names: list[str]) -> list[str]:
+        """Delete published package files and their signatures. Returns those which are gone."""
+
+    @abstractmethod
+    def publish(self, packages: Path, site: Path, state: State) -> None:
+        """Publish new package files first, then the site."""
 
     def unsigned_packages(self, state: State) -> list[Path]:
         """Published files without signature, which can be signed in place."""
@@ -135,7 +139,13 @@ class LocalStorage(Storage):
         paths = [self.packages / name for name in state.filenames()]
         return [p for p in paths if p.exists() and not p.with_name(f"{p.name}.sig").exists()]
 
-    def publish(self, packages: Path, site: Path, state: State, expired: list[str]) -> None:
+    def delete_packages(self, names: list[str]) -> list[str]:
+        for name in names:
+            (self.packages / name).unlink(missing_ok=True)
+            (self.packages / f"{name}.sig").unlink(missing_ok=True)
+        return names
+
+    def publish(self, packages: Path, site: Path, state: State) -> None:
         self.packages.mkdir(parents=True, exist_ok=True)
         for source, target in ((packages, self.packages), (site, self.site)):
             for path in sorted(p for p in source.rglob("*") if p.is_file()):
@@ -144,8 +154,5 @@ class LocalStorage(Storage):
                 partial = dest.with_name(f".{dest.name}.part")
                 shutil.move(path, partial)
                 partial.replace(dest)
-        for name in expired:
-            (self.packages / name).unlink(missing_ok=True)
-            (self.packages / f"{name}.sig").unlink(missing_ok=True)
         for name, build in state.packages.items():
             shutil.rmtree(self.builds / name / build.key, ignore_errors=True)

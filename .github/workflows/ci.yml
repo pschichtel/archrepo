@@ -4,6 +4,9 @@ on:
   push:
     branches: [master]
   pull_request:
+  schedule:
+    # Deletes replaced package files after a while, even if there is nothing new to publish.
+    - cron: "43 3 * * *"
   workflow_dispatch:
     inputs:
       retry_failed:

@@ -1,6 +1,7 @@
 """What has been published. Stored as state.json next to the database."""
 
 import json
+import time
 from dataclasses import asdict, dataclass, field
 
 
@@ -28,6 +29,9 @@ class Build:
         return Build(**{**data, "files": [PackageFile(**f) for f in data["files"]]})
 
 
+GRACE = 7 * 24 * 3600  # how long replaced files stay available for clients with an old database
+
+
 @dataclass
 class State:
     packages: dict[str, Build] = field(default_factory=dict)
@@ -45,6 +49,11 @@ class State:
 
     def dumps(self) -> str:
         return json.dumps(asdict(self), indent=1, sort_keys=True)
+
+    def expired(self) -> list[str]:
+        """Replaced files which nobody should need anymore."""
+        now = time.time()
+        return sorted(name for name, since in self.unreferenced.items() if now - since > GRACE)
 
     def filenames(self) -> set[str]:
         return {f.filename for b in self.packages.values() for f in b.files}

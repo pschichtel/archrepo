@@ -74,6 +74,8 @@ packages of this repository have to be enabled for the architecture, too.
 A package is built when its **build key** changes: the content of the recipe, its patches, and
 `install`, `setup`, `check` and `rebuild`. Everything else is left alone and causes no downloads.
 
+- Replaced files stay in the release for 7 days, for clients which have not updated their database yet.
+  A daily run deletes them afterwards.
 - Published files never change. If a recipe changes without a new version, increase `rebuild`.
 - Packages are not rebuilt when a dependency changes. Increase `rebuild` if they need to be.
 - A failed build is not repeated until its key, its settings or the build tool change. To retry it anyway, start the workflow
