@@ -17,6 +17,8 @@ architectures:
     index: https://geo.mirror.pkgbuild.com/$repo/os/$arch
     repos: [core, extra]
     mirror: null
+    exclude:
+      - lua-http # in extra, but missing in Arch Linux ARM
   # Arch Linux ARM
   aarch64:
     runner: ubuntu-24.04-arm
@@ -27,6 +29,7 @@ architectures:
       - can-utils
       - chip-tool
       - docker-credential-secretservice
+      - lua-http
       - teams-for-linux
       - yay
       - yubico-authenticator

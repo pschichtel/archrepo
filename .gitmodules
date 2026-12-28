@@ -138,3 +138,7 @@
 	path = packages/lemminx/recipe
 	url = https://aur.archlinux.org/lemminx.git
 	branch = master
+[submodule "lua-http"]
+	path = packages/lua-http/recipe
+	url = https://gitlab.archlinux.org/archlinux/packaging/packages/lua-http.git
+	branch = main
