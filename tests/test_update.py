@@ -682,3 +682,12 @@ def test_unacceptable_versions(old, new, reason):
 
 def test_acceptable_versions():
     check_version("pkgver=2\npkgrel=3\n", "pkgver=3\npkgrel=1\n")
+
+
+@pytest.mark.parametrize("url, changes", [
+    ("https://github.com/me/foo.git", "https://github.com/me/foo/compare/1...2"),
+    ("https://gitlab.archlinux.org/archlinux/packaging/packages/foo.git",
+     "https://gitlab.archlinux.org/archlinux/packaging/packages/foo/-/compare/1...2"),
+])
+def test_link_to_the_changes(url, changes):
+    assert Candidate("foo", "packages/foo/recipe", url, "1", "2").changes == changes

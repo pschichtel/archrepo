@@ -64,7 +64,8 @@ class Candidate:
         if self.from_aur:
             branch = urllib.parse.quote(url.rpartition("/")[2])
             return f"{AUR}/cgit/aur.git/diff/?h={branch}&id={self.head}&id2={self.pin}"
-        return f"{url}/-/compare/{self.pin}...{self.head}"
+        separator = "" if url.startswith("https://github.com/") else "/-"  # GitLab
+        return f"{url}{separator}/compare/{self.pin}...{self.head}"
 
 
 @dataclass
