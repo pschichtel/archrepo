@@ -1,0 +1,13 @@
+--- a/PKGBUILD
++++ b/PKGBUILD
+@@ -251,7 +251,9 @@
+     -DWITH_RADOSGW_MOTR=OFF
+     -DWITH_RADOSGW_DAOS=OFF
+     -DWITH_SYSTEMD=ON
+-    -DWITH_SYSTEM_BOOST=ON
++    # Use the Boost bundled in the tarball, linked statically, so that Boost
++    # updates in Arch do not break the build
++    -DWITH_SYSTEM_BOOST=OFF
+     -DWITH_SYSTEM_ZSTD=ON
+     -DWITH_SYSTEM_UTF8PROC=ON
+     -DWITH_SYSTEM_GTEST=OFF
