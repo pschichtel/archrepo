@@ -10,6 +10,7 @@ image: ghcr.io/pschichtel/makepkg:latest
 #   mirror    pacman mirror used by builds, e.g. https://mirror.example.org/archlinux/$repo/os/$arch
 #             null uses the mirrors configured in the image
 #   packages  only build these, without it all packages are built
+#   exclude   do not build these, even if they are listed under packages
 architectures:
   x86_64:
     runner: ubuntu-latest

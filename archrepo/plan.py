@@ -156,7 +156,7 @@ def _elsewhere(config: Config, missing: list[str], names: list[str]) -> str:
             hints.append(other)
     if not hints:
         return ""
-    return f" (add {', '.join(hints)} to the packages for {config.arch} in config.yaml?)"
+    return f" (enable {', '.join(hints)} for {config.arch} in config.yaml?)"
 
 
 def create_plan(

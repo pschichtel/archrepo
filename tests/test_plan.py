@@ -179,6 +179,36 @@ def test_selecting_an_unknown_package(repo):
         plan(repo, config=repo.arm)
 
 
+def exclude(repo, arch, *names):
+    path = repo.root / "config.yaml"
+    path.write_text(path.read_text().replace(f"{arch}: {{", f"{arch}: {{exclude: [{', '.join(names)}], "))
+
+
+def test_excluded_packages_are_not_planned(repo):
+    repo.add("foo")
+    repo.add("bar")
+    exclude(repo, "x86_64", "foo")
+    state = State(packages={"foo": Build("foo", "", "", [])})
+    result = plan(repo, state)
+    assert (set(result.items), result.removed) == ({"bar"}, ["foo"])
+    assert set(plan(repo, config=repo.arm).items) == {"foo"}
+    with pytest.raises(Error, match="not enabled for x86_64"):
+        plan(repo, selected=["foo"])
+
+
+def test_exclude_wins_over_packages(repo):
+    repo.add("foo")
+    exclude(repo, "aarch64", "foo")
+    assert plan(repo, config=repo.arm).items == {}
+
+
+def test_excluding_an_unknown_package(repo):
+    repo.add("foo")
+    exclude(repo, "x86_64", "bar")
+    with pytest.raises(Error, match="unknown packages for x86_64: bar"):
+        plan(repo)
+
+
 def test_deselected_packages_are_removed_from_one_architecture(repo):
     repo.add("foo")
     repo.add("bar")
@@ -192,7 +222,7 @@ def test_dependency_that_is_not_selected(repo):
     recipe = repo.add("bar", names=["bar", "bar-bin"])
     (recipe / ".SRCINFO").write_text(repo.srcinfos["bar"])
     assert plan(repo).items["foo"].error == ""
-    assert "add bar to the packages for aarch64" in plan(repo, config=repo.arm).items["foo"].error
+    assert "enable bar for aarch64" in plan(repo, config=repo.arm).items["foo"].error
 
 
 def test_official_packages_with_separate_depends_file(repo, monkeypatch):

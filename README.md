@@ -61,9 +61,13 @@ To remove a package, delete its folder (`git rm`).
 
 ### Architectures
 
-`config.yaml` lists the architectures. x86_64 builds all packages, aarch64 only those listed under
-`packages`. To add one for the Raspberry Pis, add its name there. If its recipe does not list the
-architecture, makepkg is told to ignore that; whether it really builds has to be tried.
+`config.yaml` lists the architectures. `packages` limits an architecture to the listed packages, without it
+all are built. `exclude` leaves out packages and wins over `packages`. x86_64 builds everything that is not
+excluded, aarch64 only what is listed. Excluding a published package removes it from the repository of
+that architecture.
+
+To add a package for the Raspberry Pis, add its name to the `packages` of aarch64. If its recipe does not
+list the architecture, makepkg is told to ignore that; whether it really builds has to be tried.
 
 Each architecture has its own plan, builds, database and release and is built natively, in parallel and
 independently of the others. `any` packages are built once per architecture. Dependencies on other

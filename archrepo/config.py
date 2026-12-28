@@ -42,6 +42,7 @@ class Architecture:
     repos: list[str]  # the official repositories
     mirror: str | None = None
     packages: list[str] | None = None  # None means all
+    exclude: list[str] = field(default_factory=list)  # removed from packages
 
 
 @dataclass(frozen=True)
@@ -171,7 +172,8 @@ def selected_packages(config: Config) -> list[str]:
     names = package_names(config)
     selected = config.architecture.packages
     if selected is None:
-        return names
-    if unknown := set(selected) - set(names):
+        selected = names
+    excluded = config.architecture.exclude
+    if unknown := {*selected, *excluded} - set(names):
         raise Error(f"config.yaml: unknown packages for {config.arch}: {', '.join(sorted(unknown))}")
-    return sorted(set(selected))
+    return sorted(set(selected) - set(excluded))
