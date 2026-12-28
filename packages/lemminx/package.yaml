@@ -1,0 +1,2 @@
+# Otherwise pacman picks any provider of java-environment, whose newest version may not suit the build.
+install: [jdk21-openjdk]

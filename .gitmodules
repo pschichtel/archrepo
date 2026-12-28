@@ -134,3 +134,7 @@
 	path = packages/chip-tool/recipe
 	url = https://aur.archlinux.org/chip-tool.git
 	branch = master
+[submodule "lemminx"]
+	path = packages/lemminx/recipe
+	url = https://aur.archlinux.org/lemminx.git
+	branch = master
