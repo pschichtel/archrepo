@@ -142,3 +142,7 @@
 	path = packages/lua-http/recipe
 	url = https://gitlab.archlinux.org/archlinux/packaging/packages/lua-http.git
 	branch = main
+[submodule "kata-containers"]
+	path = packages/kata-containers/recipe
+	url = https://github.com/pschichtel/kata-containers-aur.git
+	branch = master
