@@ -3,4 +3,3 @@ cache: [ccache]
 check: false
 free_disk: true
 timeout_minutes: 330
-rebuild: 1
