@@ -1,0 +1,144 @@
+{
+ "failed": {},
+ "packages": {
+  "can-utils": {
+   "files": [
+    {
+     "filename": "can-utils-2026.12-1-aarch64.pkg.tar.zst",
+     "pkgname": "can-utils",
+     "sha256": "7b3141bf976dd25f68f65fd77d07acdefdd44ff549ba30c6b6a6663690a663ab",
+     "size": 255535,
+     "version": "2026.12-1"
+    }
+   ],
+   "key": "67063f93dff0f8206b1b",
+   "name": "can-utils",
+   "setup": "",
+   "srcinfo": "pkgbase = can-utils\n\tpkgdesc = Linux-CAN / SocketCAN user space applications\n\tpkgver = 2026.12\n\tpkgrel = 1\n\turl = https://github.com/linux-can/can-utils\n\tarch = x86_64\n\tarch = armv6h\n\tarch = armv7h\n\tarch = aarch64\n\tarch = riscv64\n\tlicense = GPL-2.0-only\n\tmakedepends = git\n\tmakedepends = cmake\n\tmakedepends = ninja\n\tconflicts = can-utils-git\n\tsource = git+https://github.com/linux-can/can-utils.git#commit=v2026.12\n\tsha256sums = a8f8c0b9c73e7c142d2e520fd4cf65c6b4063b5d4d6786a766f47640989dfe6c\n\npkgname = can-utils\n"
+  },
+  "chip-tool": {
+   "files": [
+    {
+     "filename": "chip-tool-1.6.1.0-2-aarch64.pkg.tar.zst",
+     "pkgname": "chip-tool",
+     "sha256": "d7cc715f24def53cf2b780dc4ee45fedb5ec14213449d99230b87963c025d52f",
+     "size": 3235285,
+     "version": "1.6.1.0-2"
+    }
+   ],
+   "key": "9f11f74fba73d428e1ed",
+   "name": "chip-tool",
+   "setup": "",
+   "srcinfo": "pkgbase = chip-tool\n\tpkgdesc = Matter CLI tool (chip-tool) from Project CHIP\n\tpkgver = 1.6.1.0\n\tpkgrel = 2\n\turl = https://github.com/project-chip/connectedhomeip\n\tarch = x86_64\n\tarch = aarch64\n\tlicense = Apache\n\tmakedepends = git\n\tmakedepends = glib2-devel\n\tmakedepends = gcc\n\tmakedepends = make\n\tmakedepends = pkgconf\n\tmakedepends = python\n\tmakedepends = python-virtualenv\n\tmakedepends = ninja\n\tmakedepends = gn\n\tdepends = dbus\n\tdepends = openssl-3\n\tdepends = avahi\n\tdepends = zlib\n\tsource = libwebsockets-gcc15.patch\n\tsha256sums = SKIP\n\npkgname = chip-tool\n"
+  },
+  "docker-credential-secretservice": {
+   "files": [
+    {
+     "filename": "docker-credential-secretservice-0.9.13-1-aarch64.pkg.tar.zst",
+     "pkgname": "docker-credential-secretservice",
+     "sha256": "b49430c0fa224045153f5a71b2e5e59a024ef6f98dbcbd3f9f0d269a9624b5eb",
+     "size": 1071603,
+     "version": "0.9.13-1"
+    }
+   ],
+   "key": "df6eb35aa8a9c55c2922",
+   "name": "docker-credential-secretservice",
+   "setup": "",
+   "srcinfo": "pkgbase = docker-credential-secretservice\n\tpkgdesc = program to use secretservice to keep Docker credentials safe\n\tpkgver = 0.9.13\n\tpkgrel = 1\n\turl = https://github.com/docker/docker-credential-helpers\n\tinstall = docker-credential-secretservice.install\n\tarch = x86_64\n\tarch = i686\n\tarch = aarch64\n\tlicense = MIT\n\tmakedepends = git\n\tmakedepends = go\n\tdepends = libsecret\n\tsource = git+https://github.com/docker/docker-credential-helpers#tag=v0.9.13\n\tb2sums = ef718282f76e167f9e003353f982b8963a7413c0c2bb417facad9d4f05f43300b46189fba017b998f402519fe4bfc237b7559e98da225ae1230dd2e1043842ad\n\npkgname = docker-credential-secretservice\n"
+  },
+  "lua-http": {
+   "files": [
+    {
+     "filename": "lua-http-0.4-6-any.pkg.tar.zst",
+     "pkgname": "lua-http",
+     "sha256": "bbecbe9ba67b8d6aba19177aa62083a7dfd3607d8b6d900044aa105789a23242",
+     "size": 110721,
+     "version": "0.4-6"
+    },
+    {
+     "filename": "lua51-http-0.4-6-any.pkg.tar.zst",
+     "pkgname": "lua51-http",
+     "sha256": "60d89ea643c789d59b7dcf4625020a2410d3b316e1b05bee963dd795acd72fa4",
+     "size": 110736,
+     "version": "0.4-6"
+    },
+    {
+     "filename": "lua52-http-0.4-6-any.pkg.tar.zst",
+     "pkgname": "lua52-http",
+     "sha256": "3f4730dd9ceb159293b3e936d6f3aa6abf7259fe0fe38a29c416363e65a3d751",
+     "size": 110735,
+     "version": "0.4-6"
+    },
+    {
+     "filename": "lua53-http-0.4-6-any.pkg.tar.zst",
+     "pkgname": "lua53-http",
+     "sha256": "75347f8d0740db2674e966bb8b0115344e19370cefdb2e370bd4389af7fd4908",
+     "size": 110736,
+     "version": "0.4-6"
+    },
+    {
+     "filename": "lua54-http-0.4-6-any.pkg.tar.zst",
+     "pkgname": "lua54-http",
+     "sha256": "e88050411f465fb859bb60f29feb174d3a21a23c058d0e9e020bc87013d13f79",
+     "size": 110745,
+     "version": "0.4-6"
+    }
+   ],
+   "key": "c6c2331168a0a399dc72",
+   "name": "lua-http",
+   "setup": "",
+   "srcinfo": "pkgbase = lua-http\n\tpkgdesc = HTTP Library for Lua\n\tpkgver = 0.4\n\tpkgrel = 6\n\turl = https://github.com/daurnimator/lua-http\n\tarch = any\n\tlicense = MIT\n\tmakedepends = luarocks\n\tmakedepends = lua51\n\tmakedepends = lua52\n\tmakedepends = lua53\n\tmakedepends = lua54\n\tmakedepends = lua\n\tsource = lua-http-0.4.tar.gz::https://github.com/daurnimator/lua-http/archive/v0.4.tar.gz\n\tsha256sums = d2e3cb9bc04cab70ac4f19351bc74b0dcd8b16cfc2563aa77256eb3a43b3b9e0\n\npkgname = lua-http\n\tpkgdesc = HTTP Library for Lua 5.5\n\tdepends = lua-cqueues\n\tdepends = lua-luaossl\n\tdepends = lua-basexx\n\tdepends = lua-binaryheap\n\tdepends = lua-lpeg\n\tdepends = lua-lpeg-patterns\n\tdepends = lua-fifo\n\toptdepends = lua-zlib: gzip compression\n\toptdepends = lua-psl: public suffix list checking\n\npkgname = lua54-http\n\tpkgdesc = HTTP Library for Lua 5.4\n\tdepends = lua54-cqueues\n\tdepends = lua54-luaossl\n\tdepends = lua54-basexx\n\tdepends = lua54-binaryheap\n\tdepends = lua54-lpeg\n\tdepends = lua54-lpeg-patterns\n\tdepends = lua54-fifo\n\toptdepends = lua54-zlib: gzip compression\n\toptdepends = lua54-psl: public suffix list checking\n\npkgname = lua53-http\n\tpkgdesc = HTTP Library for Lua 5.3\n\tdepends = lua53-cqueues\n\tdepends = lua53-luaossl\n\tdepends = lua53-basexx\n\tdepends = lua53-binaryheap\n\tdepends = lua53-lpeg\n\tdepends = lua53-lpeg-patterns\n\tdepends = lua53-fifo\n\toptdepends = lua53-zlib: gzip compression\n\toptdepends = lua53-psl: public suffix list checking\n\npkgname = lua52-http\n\tpkgdesc = HTTP Library for Lua 5.2\n\tdepends = lua52-compat53\n\tdepends = lua52-cqueues\n\tdepends = lua52-luaossl\n\tdepends = lua52-basexx\n\tdepends = lua52-binaryheap\n\tdepends = lua52-lpeg\n\tdepends = lua52-lpeg-patterns\n\tdepends = lua52-fifo\n\toptdepends = lua52-zlib: gzip compression\n\toptdepends = lua52-psl: public suffix list checking\n\npkgname = lua51-http\n\tpkgdesc = HTTP Library for Lua 5.1\n\tdepends = lua51-compat53\n\tdepends = lua51-bitop\n\tdepends = lua51-cqueues\n\tdepends = lua51-luaossl\n\tdepends = lua51-basexx\n\tdepends = lua51-binaryheap\n\tdepends = lua51-lpeg\n\tdepends = lua51-lpeg-patterns\n\tdepends = lua51-fifo\n\toptdepends = lua51-zlib: gzip compression\n\toptdepends = lua51-psl: public suffix list checking\n"
+  },
+  "teams-for-linux": {
+   "files": [
+    {
+     "filename": "teams-for-linux-2.37.0-1-aarch64.pkg.tar.zst",
+     "pkgname": "teams-for-linux",
+     "sha256": "28e27b45030401ffec2cfd28bc4c0aa303d30121c3ec9aebe96d85279ff09954",
+     "size": 137021706,
+     "version": "2.37.0-1"
+    }
+   ],
+   "key": "65a7dad03e4ff9d2bf49",
+   "name": "teams-for-linux",
+   "setup": "",
+   "srcinfo": "pkgbase = teams-for-linux\n\tpkgdesc = Unofficial Microsoft Teams client for Linux using Electron.\n\tpkgver = 2.37.0\n\tpkgrel = 1\n\turl = https://github.com/IsmaelMartinez/teams-for-linux\n\tarch = aarch64\n\tarch = armv7h\n\tarch = i686\n\tarch = x86_64\n\tlicense = GPL-3.0-only\n\tmakedepends = nodejs>=18\n\tmakedepends = node-gyp\n\tmakedepends = npm\n\tdepends = gtk3\n\tdepends = libxss\n\tdepends = nss\n\toptdepends = libfido2: WebAuthn with FIDO2 devices\n\tsource = teams-for-linux-2.37.0.tar.gz::https://github.com/IsmaelMartinez/teams-for-linux/archive/v2.37.0.tar.gz\n\tsource = teams-for-linux.desktop\n\tsha256sums = e0af4a7b79437b90e3950022f72ae4aa241b143aa22eb7ea588901d5ba9b56f6\n\tsha256sums = e67c98084736f797c575970935dd773b5c348ea3d9522bc5db733a92361fc05e\n\npkgname = teams-for-linux\n"
+  },
+  "yay": {
+   "files": [
+    {
+     "filename": "yay-13.1.1-1-aarch64.pkg.tar.zst",
+     "pkgname": "yay",
+     "sha256": "26ef10d44bbfe34caecd323943a312a43c919fab9d7702b6a234ab074c6097ec",
+     "size": 4429489,
+     "version": "13.1.1-1"
+    }
+   ],
+   "key": "ebecfe21dfa985416863",
+   "name": "yay",
+   "setup": "",
+   "srcinfo": "pkgbase = yay\n\tpkgdesc = Yet another yogurt. Pacman wrapper and AUR helper written in go.\n\tpkgver = 13.1.1\n\tpkgrel = 1\n\turl = https://github.com/Jguer/yay\n\tarch = i686\n\tarch = pentium4\n\tarch = x86_64\n\tarch = arm\n\tarch = armv7h\n\tarch = armv6h\n\tarch = aarch64\n\tarch = riscv64\n\tlicense = GPL-3.0-or-later\n\tmakedepends = go>=1.27\n\tdepends = pacman>6.1\n\tdepends = git\n\toptdepends = sudo: privilege elevation\n\toptdepends = doas: privilege elevation\n\toptions = !lto\n\tsource = yay-13.1.1.tar.gz::https://github.com/Jguer/yay/archive/v13.1.1.tar.gz\n\tsha256sums = 5a237620eba62a57f262b4d77b37850cea4fa0beda474c9d3673956a5314a093\n\npkgname = yay\n"
+  },
+  "yubico-authenticator": {
+   "files": [
+    {
+     "filename": "yubico-authenticator-7.5.2-1-aarch64.pkg.tar.zst",
+     "pkgname": "yubico-authenticator",
+     "sha256": "39f1337c5dd1bfc93c0fa35a4019f910317e4718b8e0d723cbc204f03c9b122a",
+     "size": 17435246,
+     "version": "7.5.2-1"
+    }
+   ],
+   "key": "ac9b32e9944fe87665e8",
+   "name": "yubico-authenticator",
+   "setup": "",
+   "srcinfo": "pkgbase = yubico-authenticator\n\tpkgdesc = Yubico Authenticator for Desktop\n\tpkgver = 7.5.2\n\tpkgrel = 1\n\turl = https://developers.yubico.com/yubioath-flutter\n\tarch = x86_64\n\tarch = aarch64\n\tlicense = Apache-2.0\n\tmakedepends = cargo\n\tmakedepends = cargo-about\n\tmakedepends = clang\n\tmakedepends = cmake\n\tmakedepends = desktop-file-utils\n\tmakedepends = fvm\n\tmakedepends = git\n\tmakedepends = imagemagick\n\tmakedepends = ninja\n\tmakedepends = patchelf\n\tdepends = ccid\n\tdepends = dbus\n\tdepends = gtk3\n\tdepends = libepoxy\n\tdepends = libgcc\n\tdepends = libnotify\n\tdepends = libstdc++\n\tdepends = libx11\n\tdepends = libxi\n\tdepends = pcsclite\n\tdepends = systemd-libs\n\tsource = git+https://github.com/Yubico/yubioath-flutter.git#tag=7.5.2?signed\n\tsource = git+https://github.com/Yubico/yubikey-manager.git\n\tvalidpgpkeys = 20EE325B86A81BCBD3E56798F04367096FBA95E8\n\tvalidpgpkeys = C28ED3753F01B4B097A1B306948B29C5F1E063ED\n\tvalidpgpkeys = AF511D2CBC0F973E5D308054325C8E4AE2E6437D\n\tsha256sums = 859db05fcf772d0d3e16b2dfa13b4042a98351a674281befee2596713cc9d6a6\n\tsha256sums = SKIP\n\npkgname = yubico-authenticator\n"
+  }
+ },
+ "unreferenced": {
+  "can-utils-2025.01-3-aarch64.pkg.tar.zst": 1798640668.085413,
+  "chip-tool-1.6.1.0-1-aarch64.pkg.tar.zst": 1798330141.158704,
+  "teams-for-linux-2.35.1-1-aarch64.pkg.tar.zst": 1798290586.1531625,
+  "teams-for-linux-2.36.0-1-aarch64.pkg.tar.zst": 1798666230.9315612
+ }
+}
